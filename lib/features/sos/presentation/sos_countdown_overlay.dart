@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nirbhaya/features/sos/domain/sos_state.dart';
 import 'package:nirbhaya/features/sos/providers/sos_provider.dart';
 
 class SosCountdownOverlay extends ConsumerStatefulWidget {
@@ -22,7 +23,7 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
       vsync: this,
       duration: const Duration(milliseconds: 500),
     )..repeat(reverse: true);
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.18).animate(
+    _scaleAnimation = Tween<double>(begin: 0.96, end: 1.08).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
   }
@@ -36,97 +37,186 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
   @override
   Widget build(BuildContext context) {
     final sosState = ref.watch(sosProvider);
+    final isActivating = sosState.status == SosStatus.activating;
+    final total = sosState.totalCountdownSeconds > 0 ? sosState.totalCountdownSeconds : 3;
+    final progress = isActivating ? 0.0 : (sosState.countdownSeconds / total).clamp(0.0, 1.0);
 
-    return Container(
-      color: Colors.black.withValues(alpha: 0.88),
+    return Material(
+      color: const Color(0xFF0A0306).withValues(alpha: 0.94),
       child: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Spacer(),
-
-                // Pulsing Countdown Circle
-                ScaleTransition(
-                  scale: _scaleAnimation,
-                  child: Container(
-                    width: 160,
-                    height: 160,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.red.withValues(alpha: 0.25),
-                      border: Border.all(color: Colors.redAccent, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.red.withValues(alpha: 0.6),
-                          blurRadius: 36,
-                          spreadRadius: 6,
-                        ),
-                      ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 20.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Audio / Stealth Mode Status Pill
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: sosState.isStealth
+                      ? Colors.purple.withValues(alpha: 0.2)
+                      : Colors.red.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: sosState.isStealth
+                        ? Colors.purpleAccent.withValues(alpha: 0.5)
+                        : Colors.redAccent.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      sosState.isStealth ? Icons.visibility_off : Icons.volume_up,
+                      size: 16,
+                      color: sosState.isStealth ? Colors.purpleAccent : Colors.redAccent,
                     ),
-                    child: Center(
-                      child: Text(
-                        '${sosState.countdownSeconds}',
-                        style: const TextStyle(
-                          fontSize: 82,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: -2,
-                        ),
+                    const SizedBox(width: 8),
+                    Text(
+                      sosState.isStealth
+                          ? 'STEALTH DISPATCH ARMED (SILENT)'
+                          : 'SIREN & STROBE ARMED',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.0,
                       ),
                     ),
+                  ],
+                ),
+              ),
+
+              const Spacer(),
+
+              // Pulsing Countdown Ring
+              ScaleTransition(
+                scale: _scaleAnimation,
+                child: SizedBox(
+                  width: 196,
+                  height: 196,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 196,
+                        height: 196,
+                        child: CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 8,
+                          backgroundColor: Colors.red.withValues(alpha: 0.18),
+                          valueColor: const AlwaysStoppedAnimation<Color>(Colors.redAccent),
+                        ),
+                      ),
+                      Container(
+                        width: 164,
+                        height: 164,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              Colors.red.withValues(alpha: 0.42),
+                              const Color(0xFF28050A).withValues(alpha: 0.85),
+                            ],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.red.withValues(alpha: 0.55),
+                              blurRadius: 36,
+                              spreadRadius: 4,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: isActivating
+                              ? const Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 3.5,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    SizedBox(height: 10),
+                                    Text(
+                                      'ACTIVE',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 2,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(
+                                  '${sosState.countdownSeconds}',
+                                  style: const TextStyle(
+                                    fontSize: 82,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    height: 1.0,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
 
-                const SizedBox(height: 36),
+              const SizedBox(height: 32),
 
-                const Text(
-                  'BROADCASTING DISTRESS',
-                  style: TextStyle(
-                    color: Colors.redAccent,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
-                  ),
-                ).animate().fadeIn(duration: 300.ms),
-
-                const SizedBox(height: 8),
-
-                const Text(
-                  'Live GPS location & emergency SMS alert will dispatch to trusted contacts automatically.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
+              Text(
+                isActivating ? 'ENGAGING EMERGENCY PROTOCOL' : 'BROADCASTING DISTRESS',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.8,
                 ),
+              ).animate().fadeIn(duration: 250.ms),
 
-                const Spacer(),
+              const SizedBox(height: 10),
 
-                // Direct Cancel Button
+              const Text(
+                'Siren alarm, live GPS broadcast & trusted guardian alerts trigger automatically when countdown completes.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  height: 1.45,
+                ),
+              ),
+
+              const Spacer(),
+
+              // Instant Override Button
+              if (!isActivating)
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: 52,
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      ref.read(sosProvider.notifier).cancelSos();
+                      ref.read(sosProvider.notifier).activateImmediately();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.red.shade900,
+                      backgroundColor: const Color(0xFFE11D48),
+                      foregroundColor: Colors.white,
                       elevation: 6,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    icon: const Icon(Icons.close, size: 24),
+                    icon: const Icon(Icons.campaign, size: 22),
                     label: const Text(
-                      'CANCEL SOS',
+                      'SEND SOS NOW',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
                       ),
@@ -134,9 +224,38 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                   ),
                 ),
 
-                const SizedBox(height: 32),
-              ],
-            ),
+              const SizedBox(height: 12),
+
+              // Direct Cancel Button
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    ref.read(sosProvider.notifier).cancelSos();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.red.shade900,
+                    elevation: 6,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.close, size: 24),
+                  label: const Text(
+                    'CANCEL SOS',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+            ],
           ),
         ),
       ),

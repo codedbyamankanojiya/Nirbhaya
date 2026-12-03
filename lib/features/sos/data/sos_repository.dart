@@ -27,6 +27,7 @@ class SosRepository {
   final LocationService _locationService;
   final FirebaseSyncService _firebaseSyncService = FirebaseSyncService();
   static const String _cachedProfileKey = 'cached_profile';
+  static const String sosCountKey = 'local_sos_count';
 
   SosRepository(this._sosApi, this._locationService);
 
@@ -41,81 +42,123 @@ class SosRepository {
     return null;
   }
 
-  Future<SosTriggerResult> triggerSos([String? description]) async {
-    double? latitude;
-    double? longitude;
-
+  Future<void> _incrementLocalSosCount() async {
     try {
-      final position = await _locationService.getCurrentPosition();
-      if (position != null) {
-        latitude = position.latitude;
-        longitude = position.longitude;
-      }
-    } catch (_) {
-      // Proceed even if location retrieval fails
-    }
+      final prefs = await SharedPreferences.getInstance();
+      final current = prefs.getInt(sosCountKey) ?? 0;
+      await prefs.setInt(sosCountKey, current + 1);
+    } catch (_) {}
+  }
 
-    // Hydrate distress payload with user medical & emergency identifiers
+  Future<String> _buildDistressDescription([String? description]) async {
     String effectiveDescription = description ?? 'EMERGENCY DISTRESS DISPATCH';
     final profile = await _getCachedProfile();
     if (profile != null) {
       final details = <String>[];
       if (profile.name.isNotEmpty) details.add('Victim: ${profile.name}');
-      if (profile.bloodGroup != null) details.add('Blood: ${profile.bloodGroup}');
+      if (profile.bloodGroup != null && profile.bloodGroup != 'Not set') {
+        details.add('Blood: ${profile.bloodGroup}');
+      }
       if (profile.allergies != null) details.add('Allergies: ${profile.allergies}');
       if (profile.conditions != null) details.add('Conditions: ${profile.conditions}');
-      if (profile.emergencyPhone != null) details.add('Emergency Contact: ${profile.emergencyPhone}');
+      if (profile.emergencyPhone != null && profile.emergencyPhone != 'Not set') {
+        details.add('Emergency Contact: ${profile.emergencyPhone}');
+      }
       if (profile.vehicleNumber != null) details.add('Vehicle: ${profile.vehicleNumber}');
 
       if (details.isNotEmpty) {
         effectiveDescription = '$effectiveDescription | [${details.join('; ')}]';
       }
     }
+    return effectiveDescription;
+  }
 
-    // Dispatch distress to Cloud Firestore
-    String? firestoreSosId;
+  /// Fast-path cached coordinates so SOS never blocks waiting for cold GPS.
+  Future<({double? lat, double? lng})> getFastLocation() async {
     try {
-      firestoreSosId = await _firebaseSyncService.recordSosAlert(
-        latitude: latitude,
-        longitude: longitude,
-        description: effectiveDescription,
-      );
+      final lastKnown = await _locationService
+          .getLastKnownPosition()
+          .timeout(const Duration(milliseconds: 400));
+      if (lastKnown != null) {
+        return (lat: lastKnown.latitude, lng: lastKnown.longitude);
+      }
     } catch (_) {}
+    return (lat: null, lng: null);
+  }
 
+  /// Refined GPS acquisition with bounded timeout so it never hangs.
+  Future<({double? lat, double? lng})> getPreciseLocation() async {
     try {
-      final response = await _sosApi.triggerSos(
-        latitude: latitude,
-        longitude: longitude,
-        description: effectiveDescription,
-      );
+      final position = await _locationService
+          .getCurrentPosition()
+          .timeout(const Duration(seconds: 4));
+      if (position != null) {
+        return (lat: position.latitude, lng: position.longitude);
+      }
+    } catch (_) {}
+    return await getFastLocation();
+  }
+
+  Future<SosTriggerResult> triggerSos({
+    double? initialLat,
+    double? initialLng,
+    String? description,
+  }) async {
+    double? latitude = initialLat;
+    double? longitude = initialLng;
+
+    if (latitude == null || longitude == null) {
+      final fastLoc = await getFastLocation();
+      latitude = fastLoc.lat;
+      longitude = fastLoc.lng;
+    }
+
+    await _incrementLocalSosCount();
+    final effectiveDescription = await _buildDistressDescription(description);
+
+    // Non-blocking Cloud Firestore dispatch (returns client ID immediately)
+    final firestoreSosId = await _firebaseSyncService.recordSosAlert(
+      latitude: latitude,
+      longitude: longitude,
+      description: effectiveDescription,
+    );
+
+    final fallbackId = firestoreSosId ?? 'local_sos_${DateTime.now().millisecondsSinceEpoch}';
+
+    // Background REST API sync with short timeout so it never stalls UI
+    try {
+      final response = await _sosApi
+          .triggerSos(
+            latitude: latitude,
+            longitude: longitude,
+            description: effectiveDescription,
+          )
+          .timeout(const Duration(seconds: 3));
 
       if (response.success && response.data != null) {
         return SosTriggerResult(
           success: true,
-          sosId: response.data['id']?.toString() ?? firestoreSosId,
+          sosId: response.data['id']?.toString() ?? fallbackId,
           latitude: latitude,
           longitude: longitude,
           message: response.message,
         );
-      } else {
-        return SosTriggerResult(
-          success: firestoreSosId != null,
-          sosId: firestoreSosId,
-          latitude: latitude,
-          longitude: longitude,
-          message: response.message.isNotEmpty ? response.message : 'API failed',
-        );
       }
-    } catch (e) {
-      // Offline & Firestore fallback: return coordinates so local emergency protocols can trigger
-      return SosTriggerResult(
-        success: firestoreSosId != null,
-        sosId: firestoreSosId,
-        latitude: latitude,
-        longitude: longitude,
-        message: e.toString(),
-      );
+    } catch (_) {
+      // Expected in standalone / Firebase-first mode
     }
+
+    return SosTriggerResult(
+      success: firestoreSosId != null,
+      sosId: fallbackId,
+      latitude: latitude,
+      longitude: longitude,
+      message: firestoreSosId != null ? 'Dispatched via Cloud Firestore' : 'Local emergency mode active',
+    );
+  }
+
+  Future<void> updateSosLocation(String sosId, double lat, double lng) async {
+    await _firebaseSyncService.updateSosLocation(sosId, lat, lng);
   }
 
   Future<ApiResponse<dynamic>> getSosHistory({int page = 1, int limit = 10}) async {
@@ -123,22 +166,26 @@ class SosRepository {
   }
 
   Future<ApiResponse<dynamic>> cancelSos(String id) async {
-    try {
-      await _firebaseSyncService.updateSosStatus(id, 'FALSE_ALARM');
-    } catch (_) {}
+    await _firebaseSyncService.updateSosStatus(id, 'FALSE_ALARM');
     if (id.startsWith('local_')) {
       return ApiResponse(success: true, message: 'Local SOS cancelled', data: null);
     }
-    return _sosApi.updateSosStatus(id, 'FALSE_ALARM');
+    try {
+      return await _sosApi.updateSosStatus(id, 'FALSE_ALARM').timeout(const Duration(seconds: 2));
+    } catch (_) {
+      return ApiResponse(success: true, message: 'SOS cancelled', data: null);
+    }
   }
 
   Future<ApiResponse<dynamic>> resolveSos(String id) async {
-    try {
-      await _firebaseSyncService.updateSosStatus(id, 'RESOLVED');
-    } catch (_) {}
+    await _firebaseSyncService.updateSosStatus(id, 'RESOLVED');
     if (id.startsWith('local_')) {
       return ApiResponse(success: true, message: 'Local SOS resolved', data: null);
     }
-    return _sosApi.updateSosStatus(id, 'RESOLVED');
+    try {
+      return await _sosApi.updateSosStatus(id, 'RESOLVED').timeout(const Duration(seconds: 2));
+    } catch (_) {
+      return ApiResponse(success: true, message: 'SOS resolved', data: null);
+    }
   }
 }
