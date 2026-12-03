@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/config.dart';
 import '../errors/app_exception.dart';
 import '../storage/secure_storage.dart';
@@ -11,11 +12,20 @@ class ApiClient {
 
   ApiClient(this._secureStorage) : _dio = Dio() {
     _dio.options.baseUrl = AppConfig.effectiveBaseUrl;
-    _dio.options.connectTimeout = const Duration(seconds: 10);
-    _dio.options.receiveTimeout = const Duration(seconds: 10);
+    _dio.options.connectTimeout = const Duration(seconds: 4);
+    _dio.options.receiveTimeout = const Duration(seconds: 6);
 
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
+        // Respect custom host URL configured dynamically in Settings
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final customUrl = prefs.getString('custom_server_url');
+          if (customUrl != null && customUrl.trim().isNotEmpty) {
+            options.baseUrl = customUrl.trim();
+          }
+        } catch (_) {}
+
         final token = await _secureStorage.getAccessToken();
         if (token != null) {
           options.headers['Authorization'] = 'Bearer $token';
@@ -24,10 +34,8 @@ class ApiClient {
       },
       onError: (DioException e, handler) async {
         if (e.response?.statusCode == 401) {
-          // Token might be expired, attempt refresh
           final refreshed = await _refreshToken();
           if (refreshed) {
-            // Retry the request
             final opts = e.requestOptions;
             final token = await _secureStorage.getAccessToken();
             opts.headers['Authorization'] = 'Bearer $token';
@@ -45,11 +53,11 @@ class ApiClient {
 
     if (kDebugMode) {
       _dio.interceptors.add(LogInterceptor(
-        request: true,
-        requestHeader: true,
-        requestBody: true,
-        responseHeader: true,
-        responseBody: true,
+        request: false,
+        requestHeader: false,
+        requestBody: false,
+        responseHeader: false,
+        responseBody: false,
         error: true,
       ));
     }
@@ -60,14 +68,18 @@ class ApiClient {
     if (refreshToken == null) return false;
 
     try {
-      final response = await Dio().post(
-        '${AppConfig.effectiveBaseUrl}/api/v1/auth/refresh',
+      final prefs = await SharedPreferences.getInstance();
+      final baseUrl = prefs.getString('custom_server_url') ?? AppConfig.effectiveBaseUrl;
+      final response = await Dio(
+        BaseOptions(connectTimeout: const Duration(seconds: 4)),
+      ).post(
+        '$baseUrl/api/v1/auth/refresh',
         data: {'refresh_token': refreshToken},
       );
-      
+
       if (response.statusCode == 200) {
-        final newAccessToken = response.data['data']['access_token'];
-        final newRefreshToken = response.data['data']['refresh_token'];
+        final newAccessToken = response.data['data']?['access_token'];
+        final newRefreshToken = response.data['data']?['refresh_token'];
         if (newAccessToken != null && newRefreshToken != null) {
           await _secureStorage.saveAccessToken(newAccessToken);
           await _secureStorage.saveRefreshToken(newRefreshToken);
@@ -83,7 +95,7 @@ class ApiClient {
   Future<ApiResponse<T>> get<T>(String path, {Map<String, dynamic>? queryParameters}) async {
     try {
       final response = await _dio.get(path, queryParameters: queryParameters);
-      return ApiResponse<T>.fromJson(response.data, null); // Add mapper if needed
+      return ApiResponse<T>.fromJson(response.data, null);
     } catch (e) {
       throw _handleError(e);
     }
@@ -118,20 +130,20 @@ class ApiClient {
 
   Exception _handleError(dynamic error) {
     if (error is DioException) {
-      if (error.type == DioExceptionType.connectionTimeout || 
+      if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.connectionError) {
         return NetworkException('Network connection failed');
       }
-      
+
       if (error.response != null) {
         final statusCode = error.response?.statusCode;
-        final message = error.response?.data?['message'] ?? error.message;
-        
+        final message = error.response?.data?['message']?.toString() ?? error.message ?? 'Request failed';
+
         if (statusCode == 401 || statusCode == 403) {
           return AuthException(message);
         }
-        
+
         return ApiException(message, statusCode: statusCode);
       }
     }

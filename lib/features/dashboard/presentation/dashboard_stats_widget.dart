@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/features/dashboard/providers/dashboard_provider.dart';
 import 'package:nirbhaya/features/dashboard/domain/dashboard_model.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
@@ -13,7 +14,7 @@ class DashboardStatsWidget extends ConsumerWidget {
 
     return statsAsync.when(
       data: (stats) => _buildStatsRow(context, stats),
-      loading: () => _buildLoadingShimmer(),
+      loading: () => _buildLoadingShimmer(context),
       error: (error, stack) => _buildErrorCard(context, ref, error),
     );
   }
@@ -26,10 +27,10 @@ class DashboardStatsWidget extends ConsumerWidget {
             icon: Icons.security_rounded,
             iconColor: Colors.redAccent,
             count: stats.sosCount,
-            label: 'SOS Calls',
+            label: 'SOS Alerts',
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: _StatCard(
             icon: Icons.assignment_late_rounded,
@@ -38,31 +39,32 @@ class DashboardStatsWidget extends ConsumerWidget {
             label: 'Incidents',
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: _StatCard(
             icon: Icons.people_alt_rounded,
             iconColor: Colors.blueAccent,
             count: stats.contactsCount,
-            label: 'Contacts',
+            label: 'Guardians',
           ),
         ),
       ],
     );
   }
 
-  Widget _buildLoadingShimmer() {
+  Widget _buildLoadingShimmer(BuildContext context) {
+    final cardColor = Theme.of(context).cardTheme.color ?? AppColors.darkCard;
     return Row(
       children: List.generate(
         3,
         (index) => Expanded(
           child: Padding(
-            padding: EdgeInsets.only(left: index == 0 ? 0 : 12),
+            padding: EdgeInsets.only(left: index == 0 ? 0 : 10),
             child: Container(
-              height: 100,
+              height: 92,
               decoration: BoxDecoration(
-                color: const Color(0xFF18181B), // Dark card color
-                borderRadius: BorderRadius.circular(12.8), // AppRadius.base
+                color: cardColor,
+                borderRadius: AppRadius.baseRadius,
               ),
               child: const Center(
                 child: CircularProgressIndicator(strokeWidth: 2),
@@ -75,26 +77,24 @@ class DashboardStatsWidget extends ConsumerWidget {
   }
 
   Widget _buildErrorCard(BuildContext context, WidgetRef ref, Object error) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF18181B),
-        borderRadius: BorderRadius.circular(12.8),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.error_outline, color: Colors.redAccent),
-          const SizedBox(height: 8),
-          Text(
-            'Failed to load stats',
-            style: context.textTheme.bodyMedium?.copyWith(color: Colors.white70),
-          ),
-          TextButton(
-            onPressed: () => ref.read(dashboardProvider.notifier).loadStats(),
-            child: const Text('Retry'),
-          ),
-        ],
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            const Icon(Icons.error_outline, color: Colors.redAccent),
+            const SizedBox(height: 8),
+            Text(
+              'Failed to load stats',
+              style: context.textTheme.bodyMedium,
+            ),
+            TextButton(
+              onPressed: () => ref.read(dashboardProvider.notifier).loadStats(),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -115,34 +115,35 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF18181B),
-        borderRadius: BorderRadius.circular(12.8),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: iconColor, size: 28),
-          const SizedBox(height: 8),
-          Text(
-            count.toString(),
-            style: context.textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+    final colorScheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: iconColor, size: 24),
+            const SizedBox(height: 6),
+            Text(
+              count.toString(),
+              style: context.textTheme.titleLarge?.copyWith(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: Colors.white54,
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
