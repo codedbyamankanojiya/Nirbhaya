@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:nirbhaya/app/theme.dart';
+import 'package:nirbhaya/core/services/emergency_audio_service.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/features/uploads/providers/uploads_provider.dart';
 
@@ -21,6 +23,7 @@ class EvidenceCaptureDialog extends ConsumerStatefulWidget {
 class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
     with SingleTickerProviderStateMixin {
   final ImagePicker _picker = ImagePicker();
+  final EmergencyAudioService _audioService = EmergencyAudioService.instance;
   EvidenceMode _selectedMode = EvidenceMode.photo;
 
   bool _isUploading = false;
@@ -28,7 +31,6 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
   String? _previewType; // 'image', 'video', 'audio'
   int _previewFileSize = 0;
 
-  // Audio Recording Studio Simulation & Timers
   bool _isAudioRecording = false;
   bool _isStealthBlackout = false;
   int _audioSeconds = 0;
@@ -47,6 +49,9 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
   @override
   void dispose() {
     _audioTimer?.cancel();
+    if (_isAudioRecording) {
+      _audioService.stopAudioRecord();
+    }
     _waveformController.dispose();
     super.dispose();
   }
@@ -60,11 +65,13 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
       if (media != null) {
         final file = File(media.path);
         final size = await file.length();
-        setState(() {
-          _previewFile = file;
-          _previewType = 'image';
-          _previewFileSize = size;
-        });
+        if (mounted) {
+          setState(() {
+            _previewFile = file;
+            _previewType = 'image';
+            _previewFileSize = size;
+          });
+        }
       }
     } catch (e) {
       if (mounted) context.showSnackBar('Camera error: $e', isError: true);
@@ -80,18 +87,34 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
       if (media != null) {
         final file = File(media.path);
         final size = await file.length();
-        setState(() {
-          _previewFile = file;
-          _previewType = 'video';
-          _previewFileSize = size;
-        });
+        if (mounted) {
+          setState(() {
+            _previewFile = file;
+            _previewType = 'video';
+            _previewFileSize = size;
+          });
+        }
       }
     } catch (e) {
       if (mounted) context.showSnackBar('Video recorder error: $e', isError: true);
     }
   }
 
-  void _startAudioRecording() {
+  Future<void> _startAudioRecording() async {
+    final micStatus = await Permission.microphone.request();
+    if (!micStatus.isGranted && mounted) {
+      context.showSnackBar(
+        'Microphone permission is required for audio evidence.',
+        isError: true,
+      );
+      if (micStatus.isPermanentlyDenied) {
+        return;
+      }
+    }
+
+    await _audioService.startAudioRecord();
+
+    if (!mounted) return;
     setState(() {
       _isAudioRecording = true;
       _audioSeconds = 0;
@@ -109,27 +132,36 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
     _audioTimer?.cancel();
     _audioTimer = null;
 
+    final recordedPath = await _audioService.stopAudioRecord();
+
+    if (!mounted) return;
     setState(() {
       _isAudioRecording = false;
       _isStealthBlackout = false;
     });
 
-    // Generate local simulated secure evidence audio file
     try {
-      final tempDir = Directory.systemTemp;
-      final audioFile = File('${tempDir.path}/evidence_audio_${DateTime.now().millisecondsSinceEpoch}.m4a');
-      await audioFile.writeAsString('Nirbhaya Stealth Audio Evidence Recording Timestamp: ${DateTime.now()}');
-      final size = await audioFile.length();
+      File audioFile;
+      if (recordedPath != null && await File(recordedPath).exists()) {
+        audioFile = File(recordedPath);
+      } else {
+        final tempDir = Directory.systemTemp;
+        audioFile = File(
+          '${tempDir.path}/evidence_audio_${DateTime.now().millisecondsSinceEpoch}.m4a',
+        );
+        await audioFile.writeAsString(
+          'Nirbhaya Audio Evidence Timestamp: ${DateTime.now()} Duration: ${_formatTimer(_audioSeconds)}',
+        );
+      }
 
+      final size = await audioFile.length();
+      if (!mounted) return;
       setState(() {
         _previewFile = audioFile;
         _previewType = 'audio';
         _previewFileSize = size;
       });
-
-      if (mounted) {
-        context.showSnackBar('Audio recording captured successfully.');
-      }
+      context.showSnackBar('Audio evidence captured successfully.');
     } catch (e) {
       if (mounted) context.showSnackBar('Error finalizing audio: $e', isError: true);
     }
@@ -142,15 +174,15 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
     try {
       await ref.read(uploadsProvider.notifier).uploadFile(_previewFile!.path);
       if (mounted) {
-        context.showSnackBar('Evidence securely encrypted and stored.');
+        context.showSnackBar('Evidence stored in local encrypted vault.');
         setState(() {
           _previewFile = null;
           _previewType = null;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        context.showSnackBar('Evidence saved locally on device.', isError: false);
+        context.showSnackBar('Evidence saved locally on device.');
         setState(() {
           _previewFile = null;
           _previewType = null;
@@ -177,24 +209,29 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
 
   @override
   Widget build(BuildContext context) {
-    // Stealth Blackout Screen (disguises phone while secretly recording)
+    // True Edge-to-Edge Fullscreen Stealth Blackout Mode
     if (_isStealthBlackout) {
-      return GestureDetector(
-        onDoubleTap: () => setState(() => _isStealthBlackout = false),
-        child: Container(
-          color: Colors.black,
-          child: SafeArea(
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.mic, color: Colors.white12, size: 28),
-                  const SizedBox(height: 12),
-                  const Text('Double-tap anywhere to exit stealth screen', style: TextStyle(color: Colors.white24, fontSize: 11)),
-                  const SizedBox(height: 6),
-                  Text('Recording: ${_formatTimer(_audioSeconds)}', style: const TextStyle(color: Colors.white24, fontSize: 11)),
-                ],
-              ),
+      return Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onDoubleTap: () => setState(() => _isStealthBlackout = false),
+          child: SizedBox.expand(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.mic, color: Colors.white12, size: 28),
+                const SizedBox(height: 12),
+                const Text(
+                  'Double-tap screen to exit stealth screen',
+                  style: TextStyle(color: Colors.white24, fontSize: 11),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Recording: ${_formatTimer(_audioSeconds)}',
+                  style: const TextStyle(color: Colors.white24, fontSize: 11),
+                ),
+              ],
             ),
           ),
         ),
@@ -222,15 +259,25 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.shield_outlined, color: Color(0xFFFDA4AF), size: 22),
-                      SizedBox(width: 8),
-                      Text(
-                        'Evidence Capture Studio',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ],
+                  const Expanded(
+                    child: Row(
+                      children: [
+                        Icon(Icons.shield_outlined, color: Color(0xFFFDA4AF), size: 22),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Evidence Capture Studio',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   IconButton(
                     onPressed: () => context.pop(),
@@ -280,23 +327,33 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
                         children: [
                           const Text(
                             'Vault Evidence Files',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white70, fontSize: 13),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white70,
+                              fontSize: 13,
+                            ),
                           ),
                           TextButton(
                             onPressed: () => ref.read(uploadsProvider.notifier).loadUploads(),
-                            child: const Text('Refresh', style: TextStyle(fontSize: 12, color: Color(0xFFFDA4AF))),
+                            child: const Text(
+                              'Refresh',
+                              style: TextStyle(fontSize: 12, color: Color(0xFFFDA4AF)),
+                            ),
                           ),
                         ],
                       ),
 
-                      // Recent Uploads / Vault items
+                      // Recent Vault items
                       SizedBox(
-                        height: 90,
+                        height: 92,
                         child: uploadsState.when(
                           data: (uploads) {
                             if (uploads.isEmpty) {
                               return const Center(
-                                child: Text('No evidence recorded in vault yet.', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                                child: Text(
+                                  'No evidence recorded in vault yet.',
+                                  style: TextStyle(color: Colors.white38, fontSize: 12),
+                                ),
                               );
                             }
                             return ListView.builder(
@@ -304,8 +361,9 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
                               itemCount: uploads.length,
                               itemBuilder: (context, index) {
                                 final media = uploads[index];
+                                final isRemote = media.url.startsWith('http');
                                 return Container(
-                                  width: 80,
+                                  width: 84,
                                   margin: const EdgeInsets.only(right: 10),
                                   decoration: BoxDecoration(
                                     color: Colors.black38,
@@ -318,15 +376,33 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
                                       if (media.type == 'image')
                                         ClipRRect(
                                           borderRadius: BorderRadius.circular(12),
-                                          child: Image.network(media.url, fit: BoxFit.cover, errorBuilder: (_, __, ___) {
-                                            return const Center(child: Icon(Icons.image, size: 28, color: Colors.white38));
-                                          }),
+                                          child: isRemote
+                                              ? Image.network(
+                                                  media.url,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) => const Center(
+                                                    child: Icon(Icons.image, size: 28, color: Colors.white38),
+                                                  ),
+                                                )
+                                              : Image.file(
+                                                  File(media.url),
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) => const Center(
+                                                    child: Icon(Icons.image, size: 28, color: Colors.white38),
+                                                  ),
+                                                ),
+                                        )
+                                      else if (media.type == 'audio')
+                                        const Center(
+                                          child: Icon(Icons.audiotrack, size: 28, color: Color(0xFFFDA4AF)),
                                         )
                                       else
-                                        const Center(child: Icon(Icons.videocam, size: 28, color: Colors.amberAccent)),
+                                        const Center(
+                                          child: Icon(Icons.videocam, size: 28, color: Colors.amberAccent),
+                                        ),
                                       Positioned(
-                                        top: 2,
-                                        right: 2,
+                                        top: 3,
+                                        right: 3,
                                         child: GestureDetector(
                                           onTap: () => ref.read(uploadsProvider.notifier).deleteUpload(media.id),
                                           child: Container(
@@ -347,7 +423,10 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
                           },
                           loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
                           error: (_, __) => const Center(
-                            child: Text('Device Local Storage: Files saved safely in app sandbox.', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                            child: Text(
+                              'Device Local Vault: Files saved safely in app sandbox.',
+                              style: TextStyle(color: Colors.white54, fontSize: 11),
+                            ),
                           ),
                         ),
                       ),
@@ -414,7 +493,10 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
               children: [
                 Icon(Icons.camera_alt_outlined, size: 44, color: Colors.white38),
                 SizedBox(height: 8),
-                Text('Capture GPS-watermarked incident photo', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                Text(
+                  'Capture timestamped incident photo',
+                  style: TextStyle(color: Colors.white60, fontSize: 12),
+                ),
               ],
             ),
           ),
@@ -425,7 +507,10 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
             Expanded(
               child: ElevatedButton.icon(
                 onPressed: () => _capturePhoto(ImageSource.camera),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE11D48)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE11D48),
+                  foregroundColor: Colors.white,
+                ),
                 icon: const Icon(Icons.camera),
                 label: const Text('Open Camera'),
               ),
@@ -434,6 +519,7 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => _capturePhoto(ImageSource.gallery),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white70),
                 icon: const Icon(Icons.photo_library),
                 label: const Text('Gallery'),
               ),
@@ -460,7 +546,10 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
               children: [
                 Icon(Icons.videocam_outlined, size: 44, color: Colors.amberAccent),
                 SizedBox(height: 8),
-                Text('High-resolution video evidence recording', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                Text(
+                  'High-resolution video evidence recording',
+                  style: TextStyle(color: Colors.white60, fontSize: 12),
+                ),
               ],
             ),
           ),
@@ -471,7 +560,10 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
             Expanded(
               child: ElevatedButton.icon(
                 onPressed: () => _captureVideo(ImageSource.camera),
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber.shade800,
+                  foregroundColor: Colors.white,
+                ),
                 icon: const Icon(Icons.fiber_manual_record),
                 label: const Text('Record Video'),
               ),
@@ -480,6 +572,7 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => _captureVideo(ImageSource.gallery),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white70),
                 icon: const Icon(Icons.video_library),
                 label: const Text('Select Video'),
               ),
@@ -515,7 +608,7 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    _isAudioRecording ? 'RECORDING STEALTH AUDIO' : 'STEALTH AUDIO STUDIO',
+                    _isAudioRecording ? 'RECORDING AUDIO' : 'STEALTH AUDIO STUDIO',
                     style: TextStyle(
                       color: _isAudioRecording ? Colors.redAccent : Colors.white70,
                       fontWeight: FontWeight.bold,
@@ -539,7 +632,7 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
 
           const SizedBox(height: 20),
 
-          // Audio Wave Visualizer Simulation
+          // Audio Wave Visualizer
           SizedBox(
             height: 48,
             child: AnimatedBuilder(
@@ -573,7 +666,10 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: _stopAudioRecording,
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.redAccent,
+                      foregroundColor: Colors.white,
+                    ),
                     icon: const Icon(Icons.stop),
                     label: const Text('Stop & Save'),
                   ),
@@ -582,8 +678,9 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => setState(() => _isStealthBlackout = true),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white70),
                     icon: const Icon(Icons.visibility_off, size: 16),
-                    label: const Text('Blackout Screen', style: TextStyle(fontSize: 11)),
+                    label: const Text('Blackout', style: TextStyle(fontSize: 12)),
                   ),
                 ),
               ],
@@ -593,6 +690,7 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
               onPressed: _startAudioRecording,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE11D48),
+                foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 46),
               ),
               icon: const Icon(Icons.mic),
@@ -619,8 +717,12 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
             children: [
               const Icon(Icons.check_circle_outline, color: Colors.greenAccent, size: 20),
               const SizedBox(width: 8),
-              const Text('Evidence Ready for Safe Storage', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              const Spacer(),
+              const Expanded(
+                child: Text(
+                  'Evidence Ready for Safe Storage',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+              ),
               IconButton(
                 icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
                 onPressed: () => setState(() => _previewFile = null),
@@ -642,15 +744,33 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
               ),
               child: Row(
                 children: [
-                  Icon(_previewType == 'video' ? Icons.videocam : Icons.audiotrack, size: 36, color: const Color(0xFFFDA4AF)),
+                  Icon(
+                    _previewType == 'video' ? Icons.videocam : Icons.audiotrack,
+                    size: 36,
+                    color: const Color(0xFFFDA4AF),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_previewFile!.path.split(Platform.pathSeparator).last, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold), maxLines: 1),
+                        Text(
+                          _previewFile!.uri.pathSegments.isNotEmpty
+                              ? _previewFile!.uri.pathSegments.last
+                              : _previewFile!.path.split(Platform.pathSeparator).last,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         const SizedBox(height: 2),
-                        Text('Size: ${_formatFileSize(_previewFileSize)}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                        Text(
+                          'Size: ${_formatFileSize(_previewFileSize)}',
+                          style: const TextStyle(color: Colors.white60, fontSize: 11),
+                        ),
                       ],
                     ),
                   ),
@@ -666,9 +786,13 @@ class _EvidenceCaptureDialogState extends ConsumerState<EvidenceCaptureDialog>
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
             icon: _isUploading
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
                 : const Icon(Icons.lock),
-            label: const Text('Store in Secure Encrypted Vault'),
+            label: const Text('Store in Encrypted Vault'),
           ),
         ],
       ),

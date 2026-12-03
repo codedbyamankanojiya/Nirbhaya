@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/features/incidents/providers/incidents_provider.dart';
 import 'package:nirbhaya/features/incidents/presentation/create_incident_dialog.dart';
+import 'package:nirbhaya/shared/widgets/app_header.dart';
 import 'package:nirbhaya/shared/widgets/empty_state.dart';
 import 'package:nirbhaya/shared/widgets/status_badge.dart';
 import 'package:nirbhaya/core/utils/date_formatter.dart';
@@ -21,6 +23,7 @@ class IncidentsScreen extends ConsumerWidget {
   Color _getStatusColor(String status) {
     switch (status.toUpperCase()) {
       case 'PENDING':
+      case 'REPORTED':
         return Colors.orange;
       case 'INVESTIGATING':
         return Colors.blue;
@@ -29,38 +32,45 @@ class IncidentsScreen extends ConsumerWidget {
       case 'CLOSED':
         return Colors.grey;
       default:
-        return Colors.grey;
+        return Colors.amber;
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final incidentsAsync = ref.watch(incidentsProvider);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Incident History'),
-      ),
+      appBar: const AppHeader(title: 'Incident History', showBack: true),
       body: incidentsAsync.when(
         data: (incidents) {
           if (incidents.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.shield_outlined,
               title: 'No incidents reported',
-              description: 'You have not reported any incidents yet.',
+              description: 'Tap the + button below to log a safety incident with GPS timestamp.',
+              actionButton: ElevatedButton.icon(
+                onPressed: () => _showCreateIncidentDialog(context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.brandCrimson,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text('Report Incident'),
+              ),
             );
           }
 
           return RefreshIndicator(
             onRefresh: () => ref.read(incidentsProvider.notifier).loadIncidents(),
             child: ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
               itemCount: incidents.length,
               itemBuilder: (context, index) {
                 final incident = incidents[index];
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  margin: const EdgeInsets.only(bottom: 14),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -72,8 +82,9 @@ class IncidentsScreen extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 incident.title,
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.bold,
+                                      color: colorScheme.onSurface,
                                     ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -89,18 +100,20 @@ class IncidentsScreen extends ConsumerWidget {
                         const SizedBox(height: 8),
                         Text(
                           incident.description,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                          maxLines: 2,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                color: colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -111,7 +124,7 @@ class IncidentsScreen extends ConsumerWidget {
                             Text(
                               formatDateTime(incident.createdAt),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Colors.grey,
+                                    color: colorScheme.onSurfaceVariant,
                                   ),
                             ),
                           ],
@@ -141,9 +154,12 @@ class IncidentsScreen extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateIncidentDialog(context),
-        child: const Icon(Icons.add),
+        backgroundColor: AppColors.brandCrimson,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Report', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }

@@ -10,7 +10,9 @@ class UploadsApi {
   UploadsApi(this.apiClient);
 
   Future<ApiResponse<dynamic>> uploadFile(File file) async {
-    final fileName = file.path.split('/').last;
+    final fileName = file.uri.pathSegments.isNotEmpty
+        ? file.uri.pathSegments.last
+        : file.path.split(Platform.pathSeparator).last;
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(file.path, filename: fileName),
     });
