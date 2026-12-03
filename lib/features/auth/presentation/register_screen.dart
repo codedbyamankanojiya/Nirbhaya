@@ -71,7 +71,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/login');
+            }
+          },
         ),
       ),
       body: Stack(
@@ -281,7 +287,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         children: [
                           const Text('Already have an account?', style: TextStyle(color: Colors.white60)),
                           TextButton(
-                            onPressed: () => context.pop(),
+                            onPressed: () {
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/login');
+                              }
+                            },
                             child: const Text(
                               'Sign In',
                               style: TextStyle(color: Color(0xFFFDA4AF), fontWeight: FontWeight.bold),

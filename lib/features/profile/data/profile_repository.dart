@@ -53,9 +53,7 @@ class ProfileRepository {
     return const ProfileModel(
       id: 'guest_profile',
       userId: 'guest_user',
-      name: 'Guest User',
-      bloodGroup: 'Not set',
-      emergencyPhone: 'Not set',
+      name: 'Guest Protector',
     );
   }
 

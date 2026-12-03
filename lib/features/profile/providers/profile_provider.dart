@@ -21,19 +21,49 @@ class ProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
 
   Future<void> loadProfile() async {
     try {
-      // First, try loading cached profile for faster UI
       final cached = await repository.getCachedProfile();
       if (cached != null) {
         state = AsyncValue.data(cached);
       }
 
-      // Then fetch fresh data from API
       final profile = await repository.getProfile();
       state = AsyncValue.data(profile);
     } catch (e, st) {
       if (!state.hasValue) {
         state = AsyncValue.error(e, st);
       }
+    }
+  }
+
+  Future<void> updateAllProfileDetails({
+    String? name,
+    String? phone,
+    String? email,
+    String? address,
+    String? dob,
+    String? gender,
+    String? govtId,
+    String? emergencyCode,
+    String? vehicleNumber,
+  }) async {
+    try {
+      final updatedProfile = await repository.updateProfile(
+        name: name,
+        emergencyPhone: phone,
+        emergencyEmail: email,
+        address: address,
+        dob: dob,
+        gender: gender,
+        govtId: govtId,
+        emergencyCode: emergencyCode,
+        vehicleNumber: vehicleNumber,
+      );
+      state = AsyncValue.data(updatedProfile);
+    } catch (e, st) {
+      if (!state.hasValue) {
+        state = AsyncValue.error(e, st);
+      }
+      rethrow;
     }
   }
 
@@ -45,20 +75,14 @@ class ProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     String? dob,
     String? gender,
   }) async {
-    state = const AsyncValue.loading();
-    try {
-      final updatedProfile = await repository.updateProfile(
-        name: name,
-        emergencyPhone: phone,
-        emergencyEmail: email,
-        address: address,
-        dob: dob,
-        gender: gender,
-      );
-      state = AsyncValue.data(updatedProfile);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
+    await updateAllProfileDetails(
+      name: name,
+      phone: phone,
+      email: email,
+      address: address,
+      dob: dob,
+      gender: gender,
+    );
   }
 
   Future<void> updateMedicalInfo({
@@ -68,7 +92,6 @@ class ProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     String? primaryPhysician,
     String? notes,
   }) async {
-    state = const AsyncValue.loading();
     try {
       final updatedProfile = await repository.updateProfile(
         bloodGroup: bloodGroup,
@@ -79,7 +102,10 @@ class ProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
       );
       state = AsyncValue.data(updatedProfile);
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      if (!state.hasValue) {
+        state = AsyncValue.error(e, st);
+      }
+      rethrow;
     }
   }
 
@@ -88,17 +114,11 @@ class ProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     String? emergencyCode,
     String? vehicleNumber,
   }) async {
-    state = const AsyncValue.loading();
-    try {
-      final updatedProfile = await repository.updateProfile(
-        govtId: govtId,
-        emergencyCode: emergencyCode,
-        vehicleNumber: vehicleNumber,
-      );
-      state = AsyncValue.data(updatedProfile);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
+    await updateAllProfileDetails(
+      govtId: govtId,
+      emergencyCode: emergencyCode,
+      vehicleNumber: vehicleNumber,
+    );
   }
 }
 

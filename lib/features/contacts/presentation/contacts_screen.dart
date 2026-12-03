@@ -26,20 +26,14 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   }
 
   Future<void> _makePhoneCall(String phoneNumber) async {
-    final Uri launchUri = Uri(
-      scheme: 'tel',
-      path: phoneNumber,
-    );
+    final Uri launchUri = Uri(scheme: 'tel', path: phoneNumber);
     if (await canLaunchUrl(launchUri)) {
       await launchUrl(launchUri);
     }
   }
 
   Future<void> _sendSms(String phoneNumber) async {
-    final Uri launchUri = Uri(
-      scheme: 'sms',
-      path: phoneNumber,
-    );
+    final Uri launchUri = Uri(scheme: 'sms', path: phoneNumber);
     if (await canLaunchUrl(launchUri)) {
       await launchUrl(launchUri);
     }
@@ -49,7 +43,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161522),
+      backgroundColor: Theme.of(context).cardTheme.color,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -61,17 +55,15 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF1E1E2C),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Text('Delete Contact', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            title: const Text('Delete Contact', style: TextStyle(fontWeight: FontWeight.bold)),
             content: const Text(
               'Are you sure you want to remove this emergency contact from your safety dispatch list?',
-              style: TextStyle(color: Colors.white70),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+                child: const Text('Cancel'),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(true),
@@ -90,47 +82,40 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   @override
   Widget build(BuildContext context) {
     final contactsState = ref.watch(contactsProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF09080F),
+      appBar: const AppHeader(title: 'Emergency Contacts', showBack: true),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddContactDialog(context),
-        backgroundColor: const Color(0xFFE11D48),
+        backgroundColor: AppColors.brandCrimson,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Add Guardian', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
-            const AppHeader(title: 'Emergency Contacts', showBack: true),
-
             // Search Filter
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
               child: TextField(
                 controller: _searchController,
-                style: const TextStyle(color: Colors.white),
                 onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
                 decoration: InputDecoration(
                   hintText: 'Search contacts by name or phone...',
-                  hintStyle: const TextStyle(color: Colors.white38),
-                  prefixIcon: const Icon(Icons.search, color: Colors.white60),
+                  prefixIcon: Icon(Icons.search, color: colorScheme.onSurfaceVariant),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, color: Colors.white60),
+                          icon: Icon(Icons.clear, color: colorScheme.onSurfaceVariant),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
                           },
                         )
                       : null,
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
               ),
@@ -143,7 +128,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Error: $error', style: const TextStyle(color: Colors.redAccent)),
+                      Text('Error: $error', style: TextStyle(color: colorScheme.error)),
                       const SizedBox(height: AppSpacing.md),
                       ElevatedButton(
                         onPressed: () => ref.read(contactsProvider.notifier).loadContacts(),
@@ -153,7 +138,6 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                   ),
                 ),
                 data: (contacts) {
-                  // Sort: Primary first, then by name
                   final sorted = List<EmergencyContact>.from(contacts)
                     ..sort((a, b) {
                       if (a.isPrimary && !b.isPrimary) return -1;
@@ -170,38 +154,43 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
 
                   if (filtered.isEmpty) {
                     return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            _searchQuery.isNotEmpty ? Icons.search_off : Icons.contact_phone_outlined,
-                            size: 64,
-                            color: Colors.white38,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            _searchQuery.isNotEmpty
-                                ? 'No contacts match "$_searchQuery"'
-                                : 'No emergency contacts registered yet',
-                            style: const TextStyle(color: Colors.white70, fontSize: 16),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          const Text(
-                            'Add at least 2 trusted guardians for instant SOS dispatch.',
-                            style: TextStyle(color: Colors.white38, fontSize: 13),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          if (_searchQuery.isEmpty)
-                            ElevatedButton.icon(
-                              onPressed: () => _showAddContactDialog(context),
-                              icon: const Icon(Icons.add),
-                              label: const Text('Add Primary Guardian'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFE11D48),
-                                foregroundColor: Colors.white,
-                              ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _searchQuery.isNotEmpty ? Icons.search_off : Icons.contact_phone_outlined,
+                              size: 64,
+                              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                             ),
-                        ],
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              _searchQuery.isNotEmpty
+                                  ? 'No contacts match "$_searchQuery"'
+                                  : 'No emergency contacts registered yet',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: colorScheme.onSurface, fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'Add at least 2 trusted guardians for instant SOS dispatch.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 13),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            if (_searchQuery.isEmpty)
+                              ElevatedButton.icon(
+                                onPressed: () => _showAddContactDialog(context),
+                                icon: const Icon(Icons.add),
+                                label: const Text('Add Primary Guardian'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.brandCrimson,
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     );
                   }
@@ -213,7 +202,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                         left: AppSpacing.md,
                         right: AppSpacing.md,
                         top: AppSpacing.sm,
-                        bottom: 90,
+                        bottom: 96,
                       ),
                       itemCount: filtered.length,
                       itemBuilder: (context, index) {
@@ -242,12 +231,11 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                               borderRadius: BorderRadius.circular(16),
                               side: BorderSide(
                                 color: contact.isPrimary
-                                    ? const Color(0xFFE11D48).withValues(alpha: 0.6)
-                                    : Colors.white.withValues(alpha: 0.08),
+                                    ? AppColors.brandCrimson.withValues(alpha: 0.6)
+                                    : colorScheme.onSurface.withValues(alpha: 0.08),
                                 width: contact.isPrimary ? 1.5 : 1,
                               ),
                             ),
-                            color: const Color(0xFF14131E),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(16),
                               onTap: () => _showAddContactDialog(context, contact: contact),
@@ -255,18 +243,17 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                 padding: const EdgeInsets.all(AppSpacing.md),
                                 child: Row(
                                   children: [
-                                    // Avatar
                                     CircleAvatar(
                                       radius: 24,
                                       backgroundColor: contact.isPrimary
-                                          ? const Color(0xFFE11D48)
-                                          : const Color(0xFF2A283E),
+                                          ? AppColors.brandCrimson
+                                          : colorScheme.surfaceContainerHighest,
                                       child: Text(
                                         contact.name.isNotEmpty
                                             ? contact.name.substring(0, 1).toUpperCase()
                                             : '?',
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: contact.isPrimary ? Colors.white : colorScheme.onSurface,
                                           fontWeight: FontWeight.w900,
                                           fontSize: 18,
                                         ),
@@ -274,7 +261,6 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                     ),
                                     const SizedBox(width: AppSpacing.md),
 
-                                    // Contact details
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,8 +270,8 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                               Flexible(
                                                 child: Text(
                                                   contact.name,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
+                                                  style: TextStyle(
+                                                    color: colorScheme.onSurface,
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.bold,
                                                   ),
@@ -298,19 +284,19 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0xFFE11D48).withValues(alpha: 0.2),
+                                                    color: AppColors.brandCrimson.withValues(alpha: 0.16),
                                                     borderRadius: BorderRadius.circular(6),
-                                                    border: Border.all(color: const Color(0xFFE11D48), width: 0.8),
+                                                    border: Border.all(color: AppColors.brandCrimson, width: 0.8),
                                                   ),
                                                   child: const Row(
                                                     mainAxisSize: MainAxisSize.min,
                                                     children: [
-                                                      Icon(Icons.star, color: Color(0xFFFDA4AF), size: 10),
+                                                      Icon(Icons.star, color: AppColors.brandCrimson, size: 10),
                                                       SizedBox(width: 2),
                                                       Text(
                                                         'PRIMARY',
                                                         style: TextStyle(
-                                                          color: Color(0xFFFDA4AF),
+                                                          color: AppColors.brandCrimson,
                                                           fontSize: 9,
                                                           fontWeight: FontWeight.w900,
                                                         ),
@@ -324,8 +310,8 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                           const SizedBox(height: 4),
                                           Text(
                                             contact.phone,
-                                            style: const TextStyle(
-                                              color: Colors.white70,
+                                            style: TextStyle(
+                                              color: colorScheme.onSurfaceVariant,
                                               fontSize: 13,
                                               fontFamily: 'monospace',
                                             ),
@@ -336,36 +322,35 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                                 decoration: BoxDecoration(
-                                                  color: Colors.white.withValues(alpha: 0.08),
+                                                  color: colorScheme.surfaceContainerHighest,
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
                                                 child: Text(
                                                   contact.relation ?? 'Emergency Contact',
-                                                  style: const TextStyle(
-                                                    color: Colors.white60,
+                                                  style: TextStyle(
+                                                    color: colorScheme.onSurfaceVariant,
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w500,
                                                   ),
                                                 ),
                                               ),
                                               const SizedBox(width: 6),
-                                              const Icon(Icons.cloud_done_outlined, size: 12, color: Colors.greenAccent),
+                                              const Icon(Icons.cloud_done_outlined, size: 12, color: Colors.green),
                                               const SizedBox(width: 3),
-                                              const Text('Synced', style: TextStyle(color: Colors.greenAccent, fontSize: 10)),
+                                              const Text('Synced', style: TextStyle(color: Colors.green, fontSize: 10)),
                                             ],
                                           ),
                                         ],
                                       ),
                                     ),
 
-                                    // Quick Cellular Actions
                                     IconButton(
-                                      icon: const Icon(Icons.message_outlined, color: Colors.amberAccent, size: 22),
+                                      icon: const Icon(Icons.message_outlined, color: Colors.amber, size: 22),
                                       tooltip: 'Send SMS',
                                       onPressed: () => _sendSms(contact.phone),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.phone, color: Colors.greenAccent, size: 22),
+                                      icon: const Icon(Icons.phone, color: Colors.green, size: 22),
                                       tooltip: 'Direct Call',
                                       onPressed: () => _makePhoneCall(contact.phone),
                                     ),

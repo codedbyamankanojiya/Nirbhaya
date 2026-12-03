@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/features/auth/domain/user_model.dart';
 import 'package:nirbhaya/features/profile/providers/profile_provider.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
@@ -14,6 +15,17 @@ class EditMedicalDialog extends ConsumerStatefulWidget {
 }
 
 class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
+  static const List<String> _bloodGroups = [
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'AB+',
+    'AB-',
+    'O+',
+    'O-',
+  ];
+
   String? _selectedBloodGroup;
   late final TextEditingController _allergiesController;
   late final TextEditingController _conditionsController;
@@ -24,7 +36,8 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
   @override
   void initState() {
     super.initState();
-    _selectedBloodGroup = widget.profile?.bloodGroup;
+    final initialBlood = widget.profile?.bloodGroup;
+    _selectedBloodGroup = _bloodGroups.contains(initialBlood) ? initialBlood : null;
     _allergiesController = TextEditingController(text: widget.profile?.allergies ?? '');
     _conditionsController = TextEditingController(text: widget.profile?.conditions ?? '');
     _physicianController = TextEditingController(text: widget.profile?.primaryPhysician ?? '');
@@ -67,69 +80,83 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16,
-        right: 16,
-        top: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        left: 20,
+        right: 20,
+        top: 20,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Medical Emergency Card',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Medical Emergency Card',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.close, color: colorScheme.onSurfaceVariant),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'First responders will reference these critical stats during an emergency.',
-              style: TextStyle(fontSize: 12, color: Colors.white60),
+            const SizedBox(height: 4),
+            Text(
+              'First responders reference these critical details during an emergency.',
+              style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedBloodGroup,
-              dropdownColor: const Color(0xFF1E1E2C),
-              style: const TextStyle(color: Colors.white),
-              items: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+              initialValue: _selectedBloodGroup,
+              dropdownColor: theme.cardTheme.color,
+              items: _bloodGroups
                   .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                   .toList(),
               onChanged: (v) => setState(() => _selectedBloodGroup = v),
-              decoration: const InputDecoration(labelText: 'Blood Group'),
+              decoration: const InputDecoration(
+                labelText: 'Blood Group',
+                prefixIcon: Icon(Icons.bloodtype_outlined, color: AppColors.brandCrimson),
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _allergiesController,
-              style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
                 labelText: 'Allergies (e.g. Penicillin, Peanuts)',
                 prefixIcon: Icon(Icons.warning_amber_rounded, color: Colors.amber),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _conditionsController,
-              style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
-                labelText: 'Pre-existing Medical Conditions (e.g. Asthma, Diabetes)',
+                labelText: 'Pre-existing Conditions (e.g. Asthma, Diabetes)',
                 prefixIcon: Icon(Icons.favorite_border, color: Colors.redAccent),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _physicianController,
-              style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
                 labelText: 'Primary Physician & Hospital Contact',
                 prefixIcon: Icon(Icons.local_hospital_outlined, color: Colors.blueAccent),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _notesController,
-              style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
                 labelText: 'Special Emergency Treatment Notes',
                 prefixIcon: Icon(Icons.medical_information_outlined, color: Colors.tealAccent),
@@ -142,22 +169,26 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
               children: [
                 TextButton(
                   onPressed: _isLoading ? null : () => Navigator.pop(context),
-                  child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+                  child: const Text('Cancel'),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: _isLoading ? null : _save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE11D48),
+                    backgroundColor: AppColors.brandCrimson,
                     foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: _isLoading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
                       : const Text('Save Medical Card'),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
           ],
         ),
       ),

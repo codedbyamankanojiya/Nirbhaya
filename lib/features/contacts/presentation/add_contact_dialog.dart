@@ -62,27 +62,18 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
     super.dispose();
   }
 
-  Future<void> _pickFromPhonebook() async {
-    final status = await Permission.contacts.request();
-    if (status.isGranted) {
-      if (mounted) {
-        _showPresetOrNativePickerModal();
-      }
-    } else if (status.isPermanentlyDenied) {
-      if (mounted) {
-        context.showSnackBar('Please enable contacts permission in Settings to import from phonebook.');
-      }
-    } else {
-      if (mounted) {
-        context.showSnackBar('Contacts permission denied.');
-      }
+  Future<void> _pickPreset() async {
+    await Permission.contacts.request();
+    if (mounted) {
+      _showPresetModal();
     }
   }
 
-  void _showPresetOrNativePickerModal() {
+  void _showPresetModal() {
+    final theme = Theme.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF181824),
+      backgroundColor: theme.cardTheme.color,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -97,18 +88,18 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
               children: [
                 const Text(
                   'Quick Safety Presets',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white70),
+                  icon: const Icon(Icons.close),
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Select an emergency authority or quick template:',
-              style: TextStyle(color: Colors.white60, fontSize: 13),
+            const SizedBox(height: 6),
+            Text(
+              'Select an official emergency helpline or quick template:',
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13),
             ),
             const SizedBox(height: 16),
             ListTile(
@@ -116,8 +107,8 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
                 backgroundColor: Color(0xFFE11D48),
                 child: Icon(Icons.local_police, color: Colors.white),
               ),
-              title: const Text('National Emergency (ERSS)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              subtitle: const Text('112 - Police, Fire & Medical', style: TextStyle(color: Colors.white60)),
+              title: const Text('National Emergency (ERSS)', style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: const Text('112 - Police, Fire & Medical'),
               onTap: () {
                 _nameController.text = 'National Emergency ERSS';
                 _phoneController.text = '112';
@@ -125,14 +116,14 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
                 Navigator.pop(ctx);
               },
             ),
-            const Divider(color: Colors.white12),
+            const Divider(height: 1),
             ListTile(
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFF7C3AED),
                 child: Icon(Icons.support_agent, color: Colors.white),
               ),
-              title: const Text('Women Helpline (All India)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              subtitle: const Text('1091 - 24/7 Safety Dispatch', style: TextStyle(color: Colors.white60)),
+              title: const Text('Women Helpline (All India)', style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: const Text('1091 - 24/7 Safety Dispatch'),
               onTap: () {
                 _nameController.text = 'Women Helpline';
                 _phoneController.text = '1091';
@@ -140,14 +131,14 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
                 Navigator.pop(ctx);
               },
             ),
-            const Divider(color: Colors.white12),
+            const Divider(height: 1),
             ListTile(
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFF059669),
                 child: Icon(Icons.local_hospital, color: Colors.white),
               ),
-              title: const Text('National Ambulance Service', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              subtitle: const Text('102 / 108 - Trauma Care', style: TextStyle(color: Colors.white60)),
+              title: const Text('National Ambulance Service', style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: const Text('102 / 108 - Trauma Care'),
               onTap: () {
                 _nameController.text = 'Emergency Ambulance';
                 _phoneController.text = '102';
@@ -155,7 +146,7 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
                 Navigator.pop(ctx);
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -202,6 +193,9 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 16,
@@ -216,21 +210,26 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    widget.contact == null ? 'Add Emergency Contact' : 'Edit Contact',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
+                  Expanded(
+                    child: Text(
+                      widget.contact == null ? 'Add Emergency Contact' : 'Edit Contact',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: _pickFromPhonebook,
-                    icon: const Icon(Icons.contact_phone, size: 16),
-                    label: const Text('Phonebook', style: TextStyle(fontSize: 12)),
+                    onPressed: _pickPreset,
+                    icon: const Icon(Icons.bolt, size: 16),
+                    label: const Text('Presets', style: TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFFDA4AF),
-                      side: const BorderSide(color: Color(0xFFFDA4AF)),
+                      foregroundColor: AppColors.brandCrimson,
+                      side: const BorderSide(color: AppColors.brandCrimson),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     ),
                   ),
@@ -240,13 +239,9 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
 
               TextFormField(
                 controller: _nameController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Full Name',
-                  prefixIcon: const Icon(Icons.person_outline, color: Colors.white70),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  prefixIcon: Icon(Icons.person_outline),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
               ),
@@ -256,13 +251,9 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Phone Number (with Country Code)',
-                  prefixIcon: const Icon(Icons.phone_outlined, color: Colors.white70),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  prefixIcon: Icon(Icons.phone_outlined),
                 ),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Phone number is required';
@@ -276,53 +267,41 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Email Address (Optional)',
-                  prefixIcon: const Icon(Icons.email_outlined, color: Colors.white70),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  prefixIcon: Icon(Icons.email_outlined),
                 ),
               ),
 
               const SizedBox(height: AppSpacing.sm),
 
-              // Relationship Selector
               DropdownButtonFormField<String>(
-                value: _relation,
-                dropdownColor: const Color(0xFF1E1E2C),
-                style: const TextStyle(color: Colors.white),
-                items: _relations
-                    .map((r) => DropdownMenuItem(value: r, child: Text(r)))
-                    .toList(),
+                initialValue: _relation,
+                dropdownColor: theme.cardTheme.color,
+                items: _relations.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
                 onChanged: (v) => setState(() => _relation = v ?? 'Other'),
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Relationship Tag',
-                  prefixIcon: const Icon(Icons.people_outline, color: Colors.white70),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  prefixIcon: Icon(Icons.people_outline),
                 ),
               ),
 
               const SizedBox(height: AppSpacing.sm),
 
-              // Priority / Primary Toggle
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white12),
+                  border: Border.all(color: colorScheme.onSurface.withValues(alpha: 0.1)),
                 ),
                 child: SwitchListTile(
                   title: const Text('Designate as Primary Guardian', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'Directly alerted first with live GPS coordinates upon SOS trigger',
-                    style: TextStyle(fontSize: 12, color: Colors.white60),
+                    style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
                   ),
                   value: _isPrimary,
-                  activeColor: const Color(0xFFE11D48),
+                  activeThumbColor: AppColors.brandCrimson,
                   onChanged: (val) {
                     setState(() {
                       _isPrimary = val;
@@ -337,19 +316,22 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
               ElevatedButton(
                 onPressed: _isLoading ? null : _saveContact,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE11D48),
+                  backgroundColor: AppColors.brandCrimson,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
                     : Text(
                         widget.contact == null ? 'Save Emergency Contact' : 'Update Emergency Contact',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
               ),
-              const SizedBox(height: AppSpacing.md),
             ],
           ),
         ),

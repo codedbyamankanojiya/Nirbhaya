@@ -52,13 +52,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   AuthNotifier(this.repository) : super(AuthState(status: AuthStatus.initial));
 
+  String _cleanError(Object e) {
+    final msg = e.toString();
+    if (msg.startsWith('AppException: ')) return msg.substring(14);
+    if (msg.startsWith('Exception: ')) return msg.substring(11);
+    return msg;
+  }
+
   Future<void> login(String email, String password) async {
     state = state.copyWith(status: AuthStatus.loading);
     try {
       final user = await repository.login(email, password);
       state = state.copyWith(status: AuthStatus.authenticated, user: user, error: null);
     } catch (e) {
-      state = state.copyWith(status: AuthStatus.unauthenticated, error: e.toString());
+      state = state.copyWith(status: AuthStatus.unauthenticated, error: _cleanError(e));
     }
   }
 
@@ -66,10 +73,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(status: AuthStatus.loading);
     try {
       await repository.register(email, password);
-      // Auto login after registration
-      await login(email, password);
+      // If Firebase Auth registered and auto-signed in, hydrate directly without double login
+      final user = await repository.tryAutoLogin();
+      if (user != null) {
+        state = state.copyWith(status: AuthStatus.authenticated, user: user, error: null);
+      } else {
+        await login(email, password);
+      }
     } catch (e) {
-      state = state.copyWith(status: AuthStatus.unauthenticated, error: e.toString());
+      state = state.copyWith(status: AuthStatus.unauthenticated, error: _cleanError(e));
     }
   }
 
@@ -113,7 +125,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(status: AuthStatus.unauthenticated, error: null);
       return true;
     } catch (e) {
-      state = state.copyWith(status: AuthStatus.unauthenticated, error: e.toString());
+      state = state.copyWith(status: AuthStatus.unauthenticated, error: _cleanError(e));
       return false;
     }
   }
@@ -125,7 +137,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(status: AuthStatus.unauthenticated, error: null);
       return true;
     } catch (e) {
-      state = state.copyWith(status: AuthStatus.unauthenticated, error: e.toString());
+      state = state.copyWith(status: AuthStatus.unauthenticated, error: _cleanError(e));
       return false;
     }
   }
