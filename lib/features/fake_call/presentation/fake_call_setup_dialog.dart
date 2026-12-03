@@ -15,7 +15,7 @@ class FakeCallSetupDialog extends ConsumerStatefulWidget {
 class _FakeCallSetupDialogState extends ConsumerState<FakeCallSetupDialog> {
   final _nameController = TextEditingController(text: 'Mom');
   String _selectedRelation = 'Family';
-  int _selectedDelay = 5;
+  int _selectedDelay = 0;
 
   final List<String> _relations = ['Family', 'Friend', 'Work', 'Other'];
   final Map<int, String> _delays = {
@@ -34,114 +34,110 @@ class _FakeCallSetupDialogState extends ConsumerState<FakeCallSetupDialog> {
 
   void _startFakeCall() {
     final notifier = ref.read(fakeCallProvider.notifier);
-    notifier.setCallerInfo(_nameController.text.trim(), _selectedRelation);
+    final name = _nameController.text.trim().isEmpty ? 'Mom' : _nameController.text.trim();
+    notifier.setCallerInfo(name, _selectedRelation);
     notifier.startFakeCall(_selectedDelay);
-    
+
     context.pop();
-    
-    // Check if immediate start or delayed
-    if (_selectedDelay == 0) {
-      context.push('/fake-call');
-    } else {
-      context.showSnackBar('Fake call scheduled in $_selectedDelay seconds');
-      // Background timer will navigate when ready if needed, or we just navigate right away and it waits?
-      // Actually, if we navigate right away, it will be a blank screen waiting to ring?
-      // Based on request: 'Start Fake Call' button that calls fakeCallProvider.startFakeCall() and navigates to FakeCallScreen
-      context.push('/fake-call');
-    }
+    context.push('/fake-call');
   }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
         left: AppSpacing.md,
         right: AppSpacing.md,
         top: AppSpacing.md,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Setup Fake Call',
-                style: context.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Setup Fake Call',
+                  style: context.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
+                IconButton(
+                  onPressed: () => context.pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(
+                labelText: 'Caller Name',
+                prefixIcon: Icon(Icons.person_outline),
               ),
-              IconButton(
-                onPressed: () => context.pop(),
-                icon: const Icon(Icons.close),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedRelation,
+              decoration: const InputDecoration(
+                labelText: 'Relation',
+                prefixIcon: Icon(Icons.people_outline),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: _nameController,
-            decoration: const InputDecoration(
-              labelText: 'Caller Name',
-              prefixIcon: Icon(Icons.person_outline),
+              items: _relations.map((relation) {
+                return DropdownMenuItem(
+                  value: relation,
+                  child: Text(relation),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    _selectedRelation = value;
+                  });
+                }
+              },
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedRelation,
-            decoration: const InputDecoration(
-              labelText: 'Relation',
-              prefixIcon: Icon(Icons.people_outline),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'Ring Delay',
+              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            items: _relations.map((relation) {
-              return DropdownMenuItem(
-                value: relation,
-                child: Text(relation),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() {
-                  _selectedRelation = value;
-                });
-              }
-            },
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            'Delay',
-            style: context.textTheme.titleMedium,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: _delays.entries.map((entry) {
-              final isSelected = _selectedDelay == entry.key;
-              return ChoiceChip(
-                label: Text(entry.value),
-                selected: isSelected,
-                onSelected: (selected) {
-                  if (selected) {
-                    setState(() {
-                      _selectedDelay = entry.key;
-                    });
-                  }
-                },
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          FilledButton(
-            onPressed: _startFakeCall,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: _delays.entries.map((entry) {
+                final isSelected = _selectedDelay == entry.key;
+                return ChoiceChip(
+                  label: Text(entry.value),
+                  selected: isSelected,
+                  onSelected: (selected) {
+                    if (selected) {
+                      setState(() {
+                        _selectedDelay = entry.key;
+                      });
+                    }
+                  },
+                );
+              }).toList(),
             ),
-            child: const Text('Start Fake Call'),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton.icon(
+              onPressed: _startFakeCall,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.brandCrimson,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: const Icon(Icons.phone_in_talk),
+              label: const Text('Start Fake Call', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
       ),
     );
   }

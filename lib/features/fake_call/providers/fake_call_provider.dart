@@ -1,6 +1,8 @@
 import 'dart:async';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vibration/vibration.dart';
+import 'package:nirbhaya/core/services/emergency_audio_service.dart';
 
 class FakeCallState {
   final String callerName;
@@ -46,10 +48,12 @@ class FakeCallNotifier extends StateNotifier<FakeCallState> {
   Timer? _vibrationTimer;
 
   void setCallerInfo(String name, String relation) {
-    state = state.copyWith(callerName: name, callerRelation: relation);
+    final safeName = name.trim().isEmpty ? 'Mom' : name.trim();
+    state = state.copyWith(callerName: safeName, callerRelation: relation);
   }
 
   void startFakeCall(int delaySeconds) {
+    _cleanup();
     state = state.copyWith(
       delaySeconds: delaySeconds,
       isRinging: false,
@@ -57,15 +61,34 @@ class FakeCallNotifier extends StateNotifier<FakeCallState> {
       callDuration: 0,
     );
 
-    _delayTimer?.cancel();
-    _delayTimer = Timer(Duration(seconds: delaySeconds), () {
-      state = state.copyWith(isRinging: true);
-      _startVibration();
+    if (delaySeconds <= 0) {
+      _beginRinging();
+      return;
+    }
+
+    _delayTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining = state.delaySeconds - 1;
+      if (remaining > 0) {
+        state = state.copyWith(delaySeconds: remaining);
+      } else {
+        timer.cancel();
+        _delayTimer = null;
+        _beginRinging();
+      }
     });
+  }
+
+  void _beginRinging() {
+    state = state.copyWith(delaySeconds: 0, isRinging: true);
+    EmergencyAudioService.instance.startRingtone();
+    _startVibration();
   }
 
   void _startVibration() {
     _vibrationTimer?.cancel();
+    try {
+      Vibration.vibrate(pattern: [0, 800, 700, 800], repeat: 0);
+    } catch (_) {}
     _vibrationTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
       if (state.isRinging) {
         HapticFeedback.vibrate();
@@ -75,10 +98,19 @@ class FakeCallNotifier extends StateNotifier<FakeCallState> {
     });
   }
 
-  void acceptCall() {
+  void _stopRingingHardware() {
+    EmergencyAudioService.instance.stopRingtone();
     _vibrationTimer?.cancel();
+    _vibrationTimer = null;
+    try {
+      Vibration.cancel();
+    } catch (_) {}
+  }
+
+  void acceptCall() {
+    _stopRingingHardware();
     state = state.copyWith(isRinging: false, isInCall: true);
-    
+
     _callTimer?.cancel();
     _callTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       state = state.copyWith(callDuration: state.callDuration + 1);
@@ -87,7 +119,7 @@ class FakeCallNotifier extends StateNotifier<FakeCallState> {
 
   void endCall() {
     _cleanup();
-    state = FakeCallState(); // Reset state
+    state = FakeCallState();
   }
 
   void declineCall() {
@@ -96,8 +128,10 @@ class FakeCallNotifier extends StateNotifier<FakeCallState> {
 
   void _cleanup() {
     _delayTimer?.cancel();
+    _delayTimer = null;
     _callTimer?.cancel();
-    _vibrationTimer?.cancel();
+    _callTimer = null;
+    _stopRingingHardware();
   }
 
   @override

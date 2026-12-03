@@ -5,8 +5,16 @@ import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/features/fake_call/providers/fake_call_provider.dart';
 
-class FakeCallScreen extends ConsumerWidget {
+class FakeCallScreen extends ConsumerStatefulWidget {
   const FakeCallScreen({super.key});
+
+  @override
+  ConsumerState<FakeCallScreen> createState() => _FakeCallScreenState();
+}
+
+class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
+  bool _isMuted = false;
+  bool _isSpeakerOn = false;
 
   String _formatDuration(int seconds) {
     final minutes = (seconds / 60).floor();
@@ -14,8 +22,16 @@ class FakeCallScreen extends ConsumerWidget {
     return '${minutes.toString().padLeft(2, '0')}:${remainingSeconds.toString().padLeft(2, '0')}';
   }
 
+  void _safePop() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(fakeCallProvider);
     final notifier = ref.read(fakeCallProvider.notifier);
 
@@ -24,7 +40,7 @@ class FakeCallScreen extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           notifier.endCall();
-          context.pop();
+          _safePop();
         }
       },
       child: Scaffold(
@@ -46,25 +62,28 @@ class FakeCallScreen extends ConsumerWidget {
               children: [
                 // Caller Info
                 Padding(
-                  padding: const EdgeInsets.only(top: 60.0),
+                  padding: const EdgeInsets.only(top: 56.0, left: 24, right: 24),
                   child: Column(
                     children: [
                       Container(
-                        width: 120,
-                        height: 120,
+                        width: 112,
+                        height: 112,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: context.colorScheme.primary.withValues(alpha: 0.2),
+                          color: AppColors.brandCrimson.withValues(alpha: 0.2),
                           border: Border.all(
-                            color: context.colorScheme.primary.withValues(alpha: 0.5),
-                            width: 2,
+                            color: AppColors.brandCrimson.withValues(alpha: 0.6),
+                            width: 2.5,
                           ),
                         ),
                         child: Center(
                           child: Text(
-                            state.callerName.isNotEmpty ? state.callerName[0].toUpperCase() : '?',
+                            state.callerName.isNotEmpty
+                                ? state.callerName[0].toUpperCase()
+                                : '?',
                             style: context.textTheme.displayMedium?.copyWith(
-                              color: context.colorScheme.primary,
+                              color: AppColors.brandRoseSoft,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
@@ -72,18 +91,28 @@ class FakeCallScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.lg),
                       Text(
                         state.callerName,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: context.textTheme.headlineLarge?.copyWith(
                           color: Colors.white,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: FontWeight.w500,
                         ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        state.callerRelation,
+                        style: const TextStyle(color: Colors.white54, fontSize: 13),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        state.isInCall 
+                        state.isInCall
                             ? _formatDuration(state.callDuration)
-                            : (state.isRinging ? 'Incoming Call...' : 'Calling in ${state.delaySeconds}s...'),
+                            : (state.isRinging
+                                ? 'Incoming voice call...'
+                                : 'Ringing in ${state.delaySeconds}s...'),
                         style: context.textTheme.titleMedium?.copyWith(
-                          color: Colors.white70,
+                          color: state.isInCall ? Colors.greenAccent : Colors.white70,
                         ),
                       ),
                     ],
@@ -92,7 +121,7 @@ class FakeCallScreen extends ConsumerWidget {
 
                 // Controls
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 60.0),
+                  padding: const EdgeInsets.only(bottom: 48.0),
                   child: state.isInCall
                       ? _buildInCallControls(context, notifier)
                       : _buildRingingControls(context, state, notifier),
@@ -105,17 +134,26 @@ class FakeCallScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildRingingControls(BuildContext context, FakeCallState state, FakeCallNotifier notifier) {
+  Widget _buildRingingControls(
+    BuildContext context,
+    FakeCallState state,
+    FakeCallNotifier notifier,
+  ) {
     if (!state.isRinging && !state.isInCall && state.delaySeconds > 0) {
-      // Waiting to ring state
-      return FloatingActionButton.large(
-        onPressed: () {
-          notifier.endCall();
-          context.pop();
-        },
-        backgroundColor: Colors.red,
-        elevation: 0,
-        child: const Icon(Icons.close, color: Colors.white, size: 36),
+      return Column(
+        children: [
+          FloatingActionButton.large(
+            onPressed: () {
+              notifier.endCall();
+              _safePop();
+            },
+            backgroundColor: Colors.red,
+            elevation: 0,
+            child: const Icon(Icons.close, color: Colors.white, size: 36),
+          ),
+          const SizedBox(height: 10),
+          const Text('Cancel Scheduled Call', style: TextStyle(color: Colors.white60)),
+        ],
       );
     }
 
@@ -129,14 +167,14 @@ class FakeCallScreen extends ConsumerWidget {
               heroTag: 'decline',
               onPressed: () {
                 notifier.declineCall();
-                context.pop();
+                _safePop();
               },
               backgroundColor: Colors.red,
               elevation: 0,
               child: const Icon(Icons.call_end, color: Colors.white, size: 36),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text('Decline', style: context.textTheme.bodyMedium?.copyWith(color: Colors.white)),
+            const Text('Decline', style: TextStyle(color: Colors.white)),
           ],
         ),
         Column(
@@ -152,7 +190,7 @@ class FakeCallScreen extends ConsumerWidget {
               child: const Icon(Icons.call, color: Colors.white, size: 36),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text('Accept', style: context.textTheme.bodyMedium?.copyWith(color: Colors.white)),
+            const Text('Accept', style: TextStyle(color: Colors.white)),
           ],
         ),
       ],
@@ -166,16 +204,31 @@ class FakeCallScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildIconButton(Icons.mic_off_outlined, 'Mute', context),
-            _buildIconButton(Icons.dialpad, 'Keypad', context),
-            _buildIconButton(Icons.volume_up_outlined, 'Speaker', context),
+            _buildIconButton(
+              icon: _isMuted ? Icons.mic_off : Icons.mic_none,
+              label: _isMuted ? 'Muted' : 'Mute',
+              isActive: _isMuted,
+              onTap: () => setState(() => _isMuted = !_isMuted),
+            ),
+            _buildIconButton(
+              icon: Icons.dialpad,
+              label: 'Keypad',
+              isActive: false,
+              onTap: () {},
+            ),
+            _buildIconButton(
+              icon: _isSpeakerOn ? Icons.volume_up : Icons.volume_up_outlined,
+              label: 'Speaker',
+              isActive: _isSpeakerOn,
+              onTap: () => setState(() => _isSpeakerOn = !_isSpeakerOn),
+            ),
           ],
         ),
         const SizedBox(height: 40),
         FloatingActionButton.large(
           onPressed: () {
             notifier.endCall();
-            context.pop();
+            _safePop();
           },
           backgroundColor: Colors.red,
           elevation: 0,
@@ -185,21 +238,33 @@ class FakeCallScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIconButton(IconData icon, String label, BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: 0.1),
+  Widget _buildIconButton({
+    required IconData icon,
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isActive ? Colors.white : Colors.white.withValues(alpha: 0.12),
+            ),
+            child: Icon(
+              icon,
+              color: isActive ? Colors.black : Colors.white,
+              size: 28,
+            ),
           ),
-          child: Icon(icon, color: Colors.white, size: 28),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(label, style: context.textTheme.bodySmall?.copyWith(color: Colors.white70)),
-      ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        ],
+      ),
     );
   }
 }

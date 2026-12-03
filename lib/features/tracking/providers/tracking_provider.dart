@@ -8,9 +8,10 @@ import 'package:nirbhaya/features/tracking/domain/tracking_model.dart';
 class TrackingState {
   final bool isTracking;
   final Journey? currentJourney;
-  final int elapsedDuration; // in seconds
+  final int elapsedDuration;
   final Position? currentPosition;
   final List<Journey> history;
+  final String? errorMessage;
 
   TrackingState({
     this.isTracking = false,
@@ -18,6 +19,7 @@ class TrackingState {
     this.elapsedDuration = 0,
     this.currentPosition,
     this.history = const [],
+    this.errorMessage,
   });
 
   TrackingState copyWith({
@@ -26,6 +28,7 @@ class TrackingState {
     int? elapsedDuration,
     Position? currentPosition,
     List<Journey>? history,
+    String? errorMessage,
   }) {
     return TrackingState(
       isTracking: isTracking ?? this.isTracking,
@@ -33,6 +36,7 @@ class TrackingState {
       elapsedDuration: elapsedDuration ?? this.elapsedDuration,
       currentPosition: currentPosition ?? this.currentPosition,
       history: history ?? this.history,
+      errorMessage: errorMessage,
     );
   }
 }
@@ -66,38 +70,57 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     } catch (_) {}
   }
 
-  Future<void> startJourney() async {
-    bool serviceEnabled;
-    LocationPermission permission;
-
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+  Future<bool> startJourney() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      return;
+      state = state.copyWith(
+        errorMessage: 'Please enable GPS Location Services to start tracking.',
+      );
+      return false;
     }
 
-    permission = await Geolocator.checkPermission();
+    var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
-        return;
+        state = state.copyWith(
+          errorMessage: 'Location permission denied. Cannot record GPS waypoints.',
+        );
+        return false;
       }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      return;
+      state = state.copyWith(
+        errorMessage: 'Location permission permanently denied. Enable it in App Settings.',
+      );
+      return false;
     }
+
+    final lastKnown = await Geolocator.getLastKnownPosition();
+    final initialWaypoints = lastKnown != null
+        ? [
+            LatLngPoint(
+              latitude: lastKnown.latitude,
+              longitude: lastKnown.longitude,
+              timestamp: DateTime.now(),
+            ),
+          ]
+        : <LatLngPoint>[];
 
     final newJourney = Journey(
       id: 'journey_${DateTime.now().millisecondsSinceEpoch}',
       startTime: DateTime.now(),
-      waypoints: [],
+      waypoints: initialWaypoints,
       isActive: true,
     );
 
     state = state.copyWith(
       isTracking: true,
       currentJourney: newJourney,
+      currentPosition: lastKnown,
       elapsedDuration: 0,
+      errorMessage: null,
     );
 
     _durationTimer?.cancel();
@@ -111,7 +134,11 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
         accuracy: LocationAccuracy.high,
         distanceFilter: 10,
       ),
-    ).listen(_onPositionUpdate);
+    ).listen(
+      _onPositionUpdate,
+      onError: (_) {},
+    );
+    return true;
   }
 
   void _onPositionUpdate(Position position) {
@@ -145,7 +172,7 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
       final updatedHistory = List<Journey>.from(state.history)..insert(0, finishedJourney);
       _persistHistory(updatedHistory);
 
-      state = state.copyWith(
+      state = TrackingState(
         isTracking: false,
         currentJourney: null,
         elapsedDuration: 0,

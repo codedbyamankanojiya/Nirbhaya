@@ -46,10 +46,23 @@ class TrackingScreen extends ConsumerWidget {
     } else {
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Location link copied: $mapLink'),
+          content: Text('Location link: $mapLink'),
           backgroundColor: Colors.green,
         ),
       );
+    }
+  }
+
+  Future<void> _startJourneySafely(
+    BuildContext context,
+    WidgetRef ref,
+    TrackingNotifier notifier,
+  ) async {
+    final started = await notifier.startJourney();
+    if (!started && context.mounted) {
+      final msg = ref.read(trackingProvider).errorMessage ??
+          'Unable to start location tracking. Check GPS settings.';
+      context.showSnackBar(msg, isError: true);
     }
   }
 
@@ -57,54 +70,51 @@ class TrackingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(trackingProvider);
     final notifier = ref.read(trackingProvider.notifier);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      appBar: const AppHeader(title: 'Journey Tracking'),
       body: SafeArea(
-        child: Column(
-          children: [
-            const AppHeader(title: 'Journey Tracking'),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!state.isTracking)
-                      _buildStartJourneyCard(context, notifier)
-                    else
-                      _buildActiveJourneyCard(context, state, notifier),
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!state.isTracking)
+                _buildStartJourneyCard(context, ref, notifier)
+              else
+                _buildActiveJourneyCard(context, state, notifier),
 
-                    const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xl),
 
-                    Text(
-                      'Past Journeys',
-                      style: context.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-
-                    if (state.history.isEmpty)
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.xl),
-                          child: Text(
-                            'No recorded journeys yet.',
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white54,
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      ...state.history.map(
-                        (journey) => _buildHistoryCard(context, journey),
-                      ),
-                  ],
+              Text(
+                'Past Journeys',
+                style: context.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.onSurface,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+
+              if (state.history.isEmpty)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: Text(
+                      'No recorded journeys yet.',
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                ...state.history.map(
+                  (journey) => _buildHistoryCard(context, journey),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -112,15 +122,12 @@ class TrackingScreen extends ConsumerWidget {
 
   Widget _buildStartJourneyCard(
     BuildContext context,
+    WidgetRef ref,
     TrackingNotifier notifier,
   ) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
-      elevation: 0,
-      color: const Color(0xFF18181B),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.base),
-        side: const BorderSide(color: Colors.white12),
-      ),
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
@@ -129,19 +136,21 @@ class TrackingScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: context.colorScheme.primary.withValues(alpha: 0.1),
+                color: AppColors.brandCrimson.withValues(alpha: 0.12),
               ),
-              child: Icon(
+              child: const Icon(
                 Icons.navigation_outlined,
-                size: 48,
-                color: context.colorScheme.primary,
+                size: 46,
+                color: AppColors.brandCrimson,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
               'Real-Time Journey Tracking',
+              textAlign: TextAlign.center,
               style: context.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -149,19 +158,22 @@ class TrackingScreen extends ConsumerWidget {
               'Continuously logs GPS waypoints and lets you broadcast live location updates with a single tap.',
               textAlign: TextAlign.center,
               style: context.textTheme.bodyMedium?.copyWith(
-                color: Colors.white70,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: () => notifier.startJourney(),
+                onPressed: () => _startJourneySafely(context, ref, notifier),
                 style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.brandCrimson,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 icon: const Icon(Icons.play_arrow),
-                label: const Text('Start Journey'),
+                label: const Text('Start Journey', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -175,12 +187,12 @@ class TrackingScreen extends ConsumerWidget {
     TrackingState state,
     TrackingNotifier notifier,
   ) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
-      elevation: 0,
-      color: const Color(0xFF18181B),
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.base),
-        side: BorderSide(color: context.colorScheme.primary.withValues(alpha: 0.5)),
+        borderRadius: AppRadius.baseRadius,
+        side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.5)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -188,12 +200,12 @@ class TrackingScreen extends ConsumerWidget {
           children: [
             Row(
               children: [
-                _buildPulsingDot(),
+                const _PulsingLiveDot(),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   'Live Journey Active',
                   style: context.textTheme.titleMedium?.copyWith(
-                    color: Colors.greenAccent,
+                    color: Colors.green,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -204,7 +216,7 @@ class TrackingScreen extends ConsumerWidget {
               _formatDuration(state.elapsedDuration),
               style: context.textTheme.displaySmall?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -212,15 +224,14 @@ class TrackingScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: Colors.black26,
-                  borderRadius: BorderRadius.circular(AppRadius.base),
-                  border: Border.all(color: Colors.white10),
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                  borderRadius: AppRadius.baseRadius,
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.location_on,
-                      color: Colors.greenAccent,
+                      color: Colors.green,
                       size: 24,
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -231,14 +242,14 @@ class TrackingScreen extends ConsumerWidget {
                           Text(
                             'Lat: ${state.currentPosition!.latitude.toStringAsFixed(5)}',
                             style: context.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                           Text(
                             'Lng: ${state.currentPosition!.longitude.toStringAsFixed(5)}',
                             style: context.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -250,13 +261,14 @@ class TrackingScreen extends ConsumerWidget {
                         Text(
                           'Waypoints',
                           style: context.textTheme.bodySmall?.copyWith(
-                            color: Colors.white54,
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                         Text(
                           '${state.currentJourney?.waypoints.length ?? 0}',
                           style: context.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
+                            color: colorScheme.onSurface,
                           ),
                         ),
                       ],
@@ -271,15 +283,15 @@ class TrackingScreen extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _shareLiveLocation(state, context),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.lightBlueAccent,
-                      side: const BorderSide(color: Colors.lightBlueAccent),
+                      foregroundColor: Colors.blueAccent,
+                      side: const BorderSide(color: Colors.blueAccent),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     icon: const Icon(Icons.share_location),
-                    label: const Text('Share Live Location'),
+                    label: const Text('Share'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -306,62 +318,87 @@ class TrackingScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPulsingDot() {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.5, end: 1.0),
-      duration: const Duration(seconds: 1),
-      curve: Curves.easeInOut,
-      builder: (context, value, child) {
-        return Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.green.withValues(alpha: value),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.green.withValues(alpha: 0.5),
-                blurRadius: 8 * value,
-                spreadRadius: 2 * value,
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildHistoryCard(BuildContext context, Journey journey) {
     final duration = journey.endTime != null
         ? journey.endTime!.difference(journey.startTime)
         : const Duration(seconds: 0);
 
     final dateFormat = DateFormat('MMM d, yyyy • h:mm a');
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
-      elevation: 0,
-      color: const Color(0xFF18181B),
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.base),
-        side: const BorderSide(color: Colors.white10),
-      ),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: Colors.green.withValues(alpha: 0.1),
+          backgroundColor: Colors.green.withValues(alpha: 0.14),
           child: const Icon(Icons.check, color: Colors.green, size: 20),
         ),
         title: Text(
           dateFormat.format(journey.startTime),
           style: context.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
+            color: colorScheme.onSurface,
           ),
         ),
         subtitle: Text(
           'Duration: ${_formatDuration(duration.inSeconds)} • ${journey.waypoints.length} waypoints',
-          style: context.textTheme.bodySmall?.copyWith(color: Colors.white54),
+          style: context.textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _PulsingLiveDot extends StatefulWidget {
+  const _PulsingLiveDot();
+
+  @override
+  State<_PulsingLiveDot> createState() => _PulsingLiveDotState();
+}
+
+class _PulsingLiveDotState extends State<_PulsingLiveDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final v = 0.5 + (_controller.value * 0.5);
+        return Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.green.withValues(alpha: v),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.green.withValues(alpha: 0.55),
+                blurRadius: 8 * v,
+                spreadRadius: 2 * v,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
