@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nirbhaya/app/config.dart';
 
@@ -20,7 +21,6 @@ You are Nirbhaya AI, a compassionate, highly knowledgeable, and rapid personal s
     if (savedKey != null && savedKey.trim().isNotEmpty) {
       return savedKey.trim();
     }
-    // Return the default configured Gemini API key if present
     if (AppConfig.defaultGeminiApiKey.trim().isNotEmpty) {
       return AppConfig.defaultGeminiApiKey.trim();
     }
@@ -35,59 +35,68 @@ You are Nirbhaya AI, a compassionate, highly knowledgeable, and rapid personal s
   Future<String?> generateAiResponse(String userPrompt) async {
     final key = await getSavedApiKey();
     if (key == null || key.isEmpty) {
-      return null; // Signals fallback to offline safety knowledge engine
+      return null;
     }
 
-    try {
-      final endpoint =
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$key';
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    for (final model in models) {
+      try {
+        final endpoint =
+            'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key';
 
-      final response = await _dio.post(
-        endpoint,
-        options: Options(
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': key,
-          },
-          sendTimeout: const Duration(seconds: 12),
-          receiveTimeout: const Duration(seconds: 15),
-        ),
-        data: {
-          'system_instruction': {
-            'parts': [
-              {'text': _systemPrompt}
-            ]
-          },
-          'contents': [
-            {
+        final response = await _dio.post(
+          endpoint,
+          options: Options(
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': key,
+            },
+            sendTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 14),
+          ),
+          data: {
+            'system_instruction': {
               'parts': [
-                {'text': userPrompt}
+                {'text': _systemPrompt}
               ]
+            },
+            'contents': [
+              {
+                'parts': [
+                  {'text': userPrompt}
+                ]
+              }
+            ],
+            'generationConfig': {
+              'temperature': 0.4,
+              'maxOutputTokens': 500,
             }
-          ],
-          'generationConfig': {
-            'temperature': 0.4,
-            'maxOutputTokens': 500,
-          }
-        },
-      );
+          },
+        );
 
-      if (response.statusCode == 200 && response.data != null) {
-        final candidates = response.data['candidates'] as List?;
-        if (candidates != null && candidates.isNotEmpty) {
-          final content = candidates[0]['content'];
-          final parts = content?['parts'] as List?;
-          if (parts != null && parts.isNotEmpty) {
-            final text = parts[0]['text']?.toString();
-            if (text != null && text.trim().isNotEmpty) {
-              return text.trim();
+        if (response.statusCode == 200 && response.data != null) {
+          final candidates = response.data['candidates'] as List?;
+          if (candidates != null && candidates.isNotEmpty) {
+            final content = candidates[0]['content'];
+            final parts = content?['parts'] as List?;
+            if (parts != null && parts.isNotEmpty) {
+              final text = parts[0]['text']?.toString();
+              if (text != null && text.trim().isNotEmpty) {
+                return text.trim();
+              }
             }
           }
         }
+      } on DioException catch (e) {
+        debugPrint('Gemini ($model) error: ${e.response?.statusCode ?? e.message}');
+        // Only try fallback model on 404/model errors; fail fast on auth/network issues
+        if (e.response?.statusCode != 404) {
+          return null;
+        }
+      } catch (e) {
+        debugPrint('Gemini unexpected error: $e');
+        return null;
       }
-    } catch (_) {
-      // Return null on network error, invalid key, or timeout to invoke offline safety engine
-      return null;
     }
     return null;
   }

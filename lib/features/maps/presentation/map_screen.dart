@@ -34,10 +34,18 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
     super.dispose();
   }
 
+  void _safeMoveMap(LatLng target, double zoom) {
+    try {
+      _mapController.move(target, zoom);
+    } catch (_) {
+      // Ignore if map widget has not finished initial layout yet
+    }
+  }
+
   void _recenterOnUser(LatLng? position) {
     if (position != null) {
       ref.read(mapProvider.notifier).setFollowUser(true);
-      _mapController.move(position, 16.0);
+      _safeMoveMap(position, 16.0);
     } else {
       ref.read(mapProvider.notifier).refreshLocation();
     }
@@ -46,14 +54,18 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final mapState = ref.watch(mapProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Auto-center when live tracking stream updates if followUser is enabled
     ref.listen<MapState>(mapProvider, (prev, next) {
       if (next.followUser && next.userPosition != null) {
         if (prev?.userPosition == null ||
             prev!.userPosition!.latitude != next.userPosition!.latitude ||
             prev.userPosition!.longitude != next.userPosition!.longitude) {
-          _mapController.move(next.userPosition!, _mapController.camera.zoom);
+          double zoom = next.zoomLevel;
+          try {
+            zoom = _mapController.camera.zoom;
+          } catch (_) {}
+          _safeMoveMap(next.userPosition!, zoom);
         }
       }
     });
@@ -62,24 +74,22 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
       extendBodyBehindAppBar: true,
       appBar: const AppHeader(title: 'Safety Map'),
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 72.0),
+        padding: EdgeInsets.only(bottom: _selectedPlace != null ? 108.0 : 56.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Follow user toggle
             FloatingActionButton.small(
               heroTag: 'map_follow_toggle',
-              backgroundColor: mapState.followUser ? const Color(0xFFE11D48) : const Color(0xFF1E1E2C),
+              backgroundColor: mapState.followUser ? AppColors.brandCrimson : const Color(0xFF1E1E2C),
               foregroundColor: Colors.white,
               onPressed: () => ref.read(mapProvider.notifier).toggleFollowUser(),
               tooltip: mapState.followUser ? 'Locking Camera to GPS' : 'Free Camera',
               child: Icon(mapState.followUser ? Icons.lock : Icons.lock_open, size: 18),
             ),
             const SizedBox(height: 10),
-            // Recenter
             FloatingActionButton(
               heroTag: 'map_recenter',
-              backgroundColor: const Color(0xFFE11D48),
+              backgroundColor: AppColors.brandCrimson,
               foregroundColor: Colors.white,
               onPressed: () => _recenterOnUser(mapState.userPosition),
               child: const Icon(Icons.my_location),
@@ -91,7 +101,6 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
           ? const Center(child: CircularProgressIndicator())
           : Stack(
               children: [
-                // Map
                 FlutterMap(
                   mapController: _mapController,
                   options: MapOptions(
@@ -107,14 +116,12 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                     onTap: (_, __) => setState(() => _selectedPlace = null),
                   ),
                   children: [
-                    // OpenStreetMap Tile Layer
                     TileLayer(
                       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.nirbhaya.nirbhaya',
-                      tileBuilder: _darkModeTileBuilder,
+                      tileBuilder: isDark ? _darkModeTileBuilder : null,
                     ),
 
-                    // User Location Radar & Marker
                     if (mapState.userPosition != null)
                       MarkerLayer(
                         markers: [
@@ -128,7 +135,6 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                                 return Stack(
                                   alignment: Alignment.center,
                                   children: [
-                                    // Pulsing Radar Wave
                                     Container(
                                       width: 24 + (_radarController.value * 40),
                                       height: 24 + (_radarController.value * 40),
@@ -139,7 +145,6 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                                         ),
                                       ),
                                     ),
-                                    // Core Beacon
                                     Container(
                                       width: 20,
                                       height: 20,
@@ -164,7 +169,6 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                         ],
                       ),
 
-                    // Nearby Safe Places Markers
                     MarkerLayer(
                       markers: mapState.nearbyPlaces.map((place) {
                         return Marker(
@@ -201,7 +205,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
 
                 // Live Tracking Status Pill
                 Positioned(
-                  top: MediaQuery.of(context).padding.top + kToolbarHeight + 8,
+                  top: MediaQuery.of(context).padding.top + kToolbarHeight + 10,
                   left: 16,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -245,7 +249,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                 // Error Banner
                 if (mapState.error != null)
                   Positioned(
-                    top: MediaQuery.of(context).padding.top + kToolbarHeight + 46,
+                    top: MediaQuery.of(context).padding.top + kToolbarHeight + 48,
                     left: 16,
                     right: 16,
                     child: Container(
@@ -271,7 +275,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
 
                 // Bottom Overlay: Selected Place Card or Legend
                 Positioned(
-                  bottom: 80,
+                  bottom: 14,
                   left: 16,
                   right: 16,
                   child: _selectedPlace != null
@@ -280,9 +284,9 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                           onClose: () => setState(() => _selectedPlace = null),
                         )
                       : Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF101018).withValues(alpha: 0.88),
+                            color: const Color(0xFF101018).withValues(alpha: 0.9),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: Colors.white12),
                           ),
@@ -291,8 +295,8 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                             children: [
                               _legendItem(Colors.blue, Icons.shield, 'Police'),
                               _legendItem(Colors.red, Icons.local_hospital, 'Hospital'),
-                              _legendItem(Colors.purple, Icons.home, 'Safe Shelter'),
-                              _legendItem(Colors.orange, Icons.local_fire_department, 'Fire Station'),
+                              _legendItem(Colors.purple, Icons.home, 'Shelter'),
+                              _legendItem(Colors.orange, Icons.local_fire_department, 'Fire'),
                             ],
                           ),
                         ),
@@ -320,7 +324,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
       children: [
         Icon(icon, color: color, size: 14),
         const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 10, color: Colors.white70)),
+        Text(label, style: const TextStyle(fontSize: 10.5, color: Colors.white70)),
       ],
     );
   }
@@ -367,24 +371,25 @@ class _PlaceDetailCard extends StatelessWidget {
     return Card(
       color: const Color(0xFF181824),
       elevation: 8,
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: _getColor().withValues(alpha: 0.5)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(14),
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: _getColor().withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(_getIcon(), color: _getColor(), size: 24),
+              child: Icon(_getIcon(), color: _getColor(), size: 22),
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,14 +397,18 @@ class _PlaceDetailCard extends StatelessWidget {
                 children: [
                   Text(
                     place.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: Colors.white,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     place.type.toUpperCase(),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       color: _getColor(),
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
@@ -437,7 +446,9 @@ class _PlaceDetailCard extends StatelessWidget {
   }
 
   Future<void> _openDirections(LatLng position) async {
-    final uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${position.latitude},${position.longitude}');
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=${position.latitude},${position.longitude}',
+    );
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }

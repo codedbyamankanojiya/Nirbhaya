@@ -3,14 +3,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nirbhaya/features/contacts/domain/contact_model.dart';
 import 'package:nirbhaya/features/auth/domain/user_model.dart';
+import 'package:nirbhaya/features/incidents/domain/incident_model.dart';
 
 class FirebaseSyncService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
 
   String get _currentUserId => _auth.currentUser?.uid ?? 'guest_device_user';
 
-  /// Dispatches an active SOS distress signal to Cloud Firestore
+  /// Dispatches an active SOS distress signal to Cloud Firestore without
+  /// blocking offline execution (returns client-generated ID immediately).
   Future<String?> recordSosAlert({
     required double? latitude,
     required double? longitude,
@@ -18,7 +20,9 @@ class FirebaseSyncService {
   }) async {
     try {
       final docRef = _firestore.collection('sos_alerts').doc();
-      await docRef.set({
+      // Fire-and-forget Firestore write so offline mode buffers locally
+      // without ever blocking emergency SOS activation.
+      docRef.set({
         'id': docRef.id,
         'userId': _currentUserId,
         'status': 'ACTIVE',
@@ -26,6 +30,8 @@ class FirebaseSyncService {
         'longitude': longitude,
         'description': description,
         'timestamp': FieldValue.serverTimestamp(),
+      }).catchError((e) {
+        debugPrint('Firestore SOS dispatch buffered/fallback: $e');
       });
       return docRef.id;
     } catch (e) {
@@ -34,13 +40,29 @@ class FirebaseSyncService {
     }
   }
 
+  /// Updates an existing SOS alert coordinates once live GPS lock refines
+  Future<void> updateSosLocation(String sosId, double latitude, double longitude) async {
+    try {
+      if (sosId.isEmpty || sosId.startsWith('local_')) return;
+      _firestore.collection('sos_alerts').doc(sosId).update({
+        'latitude': latitude,
+        'longitude': longitude,
+        'locationUpdatedAt': FieldValue.serverTimestamp(),
+      }).catchError((e) {
+        debugPrint('Firestore update location fallback: $e');
+      });
+    } catch (_) {}
+  }
+
   /// Updates the status of an existing SOS incident (e.g. CANCELLED, RESOLVED, FALSE_ALARM)
   Future<void> updateSosStatus(String sosId, String status) async {
     try {
       if (sosId.isEmpty || sosId.startsWith('local_')) return;
-      await _firestore.collection('sos_alerts').doc(sosId).update({
+      _firestore.collection('sos_alerts').doc(sosId).update({
         'status': status,
         'resolvedAt': FieldValue.serverTimestamp(),
+      }).catchError((e) {
+        debugPrint('Firestore update status fallback: $e');
       });
     } catch (e) {
       debugPrint('Firestore update status fallback: $e');
@@ -69,7 +91,9 @@ class FirebaseSyncService {
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       }
-      await batch.commit();
+      batch.commit().catchError((e) {
+        debugPrint('Firestore sync contacts buffered/fallback: $e');
+      });
     } catch (e) {
       debugPrint('Firestore sync contacts fallback: $e');
     }
@@ -78,20 +102,77 @@ class FirebaseSyncService {
   /// Syncs user profile and medical card details to Cloud Firestore
   Future<void> syncProfile(ProfileModel profile) async {
     try {
-      await _firestore.collection('users').doc(_currentUserId).set({
+      _firestore.collection('users').doc(_currentUserId).set({
         'id': profile.id,
         'name': profile.name,
         'email': profile.emergencyEmail,
         'phone': profile.emergencyPhone,
+        'address': profile.address,
+        'dob': profile.dob,
+        'gender': profile.gender,
         'bloodGroup': profile.bloodGroup,
         'allergies': profile.allergies,
         'conditions': profile.conditions,
-        'emergencyContact': profile.emergencyPhone,
+        'primaryPhysician': profile.primaryPhysician,
+        'medicalNotes': profile.medicalNotes,
+        'govtId': profile.govtId,
+        'emergencyCode': profile.emergencyCode,
         'vehicleNumber': profile.vehicleNumber,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      }, SetOptions(merge: true)).catchError((e) {
+        debugPrint('Firestore sync profile buffered/fallback: $e');
+      });
     } catch (e) {
       debugPrint('Firestore sync profile fallback: $e');
+    }
+  }
+
+  /// Loads user profile from Cloud Firestore
+  Future<ProfileModel?> fetchProfile(String uid) async {
+    try {
+      final snap = await _firestore
+          .collection('users')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 4));
+      if (snap.exists && snap.data() != null) {
+        final data = snap.data()!;
+        return ProfileModel(
+          id: data['id'] as String? ?? 'profile_$uid',
+          userId: uid,
+          name: data['name'] as String? ?? '',
+          dob: data['dob'] as String?,
+          gender: data['gender'] as String?,
+          bloodGroup: data['bloodGroup'] as String?,
+          emergencyEmail: data['email'] as String?,
+          emergencyPhone: data['phone'] as String?,
+          address: data['address'] as String?,
+          allergies: data['allergies'] as String?,
+          conditions: data['conditions'] as String?,
+          primaryPhysician: data['primaryPhysician'] as String?,
+          medicalNotes: data['medicalNotes'] as String?,
+          govtId: data['govtId'] as String?,
+          emergencyCode: data['emergencyCode'] as String?,
+          vehicleNumber: data['vehicleNumber'] as String?,
+        );
+      }
+    } catch (e) {
+      debugPrint('Firestore fetch profile fallback: $e');
+    }
+    return null;
+  }
+
+  /// Syncs an incident report to Cloud Firestore
+  Future<void> syncIncident(Incident incident) async {
+    try {
+      _firestore.collection('incidents').doc(incident.id).set(
+        incident.toJson(),
+        SetOptions(merge: true),
+      ).catchError((e) {
+        debugPrint('Firestore sync incident buffered/fallback: $e');
+      });
+    } catch (e) {
+      debugPrint('Firestore sync incident fallback: $e');
     }
   }
 }

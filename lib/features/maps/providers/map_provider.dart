@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:nirbhaya/features/location/data/location_service.dart';
 import 'package:nirbhaya/features/location/providers/location_provider.dart';
+import 'package:nirbhaya/features/settings/providers/settings_provider.dart';
 
 class NearbyPlace {
   final String name;
@@ -77,6 +78,18 @@ class MapNotifier extends StateNotifier<MapState> {
     _initializeMap();
   }
 
+  int _distanceFilterForMode(String accuracyMode) {
+    switch (accuracyMode) {
+      case 'battery_saver':
+        return 100;
+      case 'balanced':
+        return 25;
+      case 'high':
+      default:
+        return 3;
+    }
+  }
+
   Future<void> _initializeMap() async {
     state = state.copyWith(isLoading: true);
     try {
@@ -94,8 +107,21 @@ class MapNotifier extends StateNotifier<MapState> {
         return;
       }
 
-      // Quick fetch first for immediate render
-      final initialPosition = await locationService.getCurrentPosition();
+      // Show last known coordinate instantaneously if available, then live position
+      final lastKnown = await locationService.getLastKnownPosition();
+      if (lastKnown != null) {
+        final fastLatLng = LatLng(lastKnown.latitude, lastKnown.longitude);
+        state = state.copyWith(
+          userPosition: fastLatLng,
+          isLoading: false,
+          heading: lastKnown.heading,
+          accuracy: lastKnown.accuracy,
+        );
+      }
+
+      final initialPosition = await locationService
+          .getCurrentPosition()
+          .timeout(const Duration(seconds: 6), onTimeout: () => lastKnown);
       final latLng = initialPosition != null
           ? LatLng(initialPosition.latitude, initialPosition.longitude)
           : const LatLng(28.6139, 77.2090);
@@ -108,13 +134,11 @@ class MapNotifier extends StateNotifier<MapState> {
       );
 
       _loadNearbyPlaces(latLng);
-
-      // Start high-accuracy live location stream
       _startLiveTracking(locationService);
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Failed to acquire location: $e',
+        error: 'Failed to acquire location. Showing default safety area.',
         userPosition: const LatLng(28.6139, 77.2090),
       );
       _loadNearbyPlaces(const LatLng(28.6139, 77.2090));
@@ -123,8 +147,11 @@ class MapNotifier extends StateNotifier<MapState> {
 
   void _startLiveTracking(LocationService locationService) {
     _positionSubscription?.cancel();
+    final accuracyMode = _ref.read(safetySettingsProvider).locationAccuracy;
+    final filterMeters = _distanceFilterForMode(accuracyMode);
+
     _positionSubscription = locationService
-        .getPositionStream(distanceFilter: 3)
+        .getPositionStream(distanceFilter: filterMeters)
         .listen(
       (Position position) {
         final newLatLng = LatLng(position.latitude, position.longitude);
@@ -137,7 +164,6 @@ class MapNotifier extends StateNotifier<MapState> {
           error: null,
         );
 
-        // Reload nearby POIs if moved > 250m
         if (_lastLoadedPlacesCenter == null) {
           _loadNearbyPlaces(newLatLng);
         } else {
@@ -151,7 +177,7 @@ class MapNotifier extends StateNotifier<MapState> {
           }
         }
       },
-      onError: (e) {
+      onError: (_) {
         state = state.copyWith(isLiveTracking: false);
       },
     );
@@ -220,7 +246,7 @@ class MapNotifier extends StateNotifier<MapState> {
         return;
       }
     } catch (_) {
-      // Offline fallback: safety checkpoints dynamically calculated relative to current coordinates
+      // Offline fallback: safety checkpoints around current coordinates
     }
 
     final fallbackPlaces = [
@@ -277,5 +303,7 @@ class MapNotifier extends StateNotifier<MapState> {
 }
 
 final mapProvider = StateNotifierProvider<MapNotifier, MapState>((ref) {
+  // Automatically re-bind GPS distance filter when user changes location accuracy in Settings
+  ref.watch(safetySettingsProvider.select((s) => s.locationAccuracy));
   return MapNotifier(ref);
 });
