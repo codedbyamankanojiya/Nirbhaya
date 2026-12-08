@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/features/sos/domain/sos_state.dart';
 import 'package:nirbhaya/features/sos/providers/sos_provider.dart';
 
@@ -42,7 +43,7 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
     final progress = isActivating ? 0.0 : (sosState.countdownSeconds / total).clamp(0.0, 1.0);
 
     return Material(
-      color: const Color(0xFF0A0306).withValues(alpha: 0.94),
+      color: AppColors.darkBackground.withValues(alpha: 0.96),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 20.0),
@@ -54,13 +55,13 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: sosState.isStealth
-                      ? Colors.purple.withValues(alpha: 0.2)
-                      : Colors.red.withValues(alpha: 0.2),
+                      ? AppColors.brandViolet.withValues(alpha: 0.2)
+                      : AppColors.emergencyRed.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: sosState.isStealth
-                        ? Colors.purpleAccent.withValues(alpha: 0.5)
-                        : Colors.redAccent.withValues(alpha: 0.5),
+                        ? AppColors.brandViolet.withValues(alpha: 0.55)
+                        : AppColors.emergencyRed.withValues(alpha: 0.55),
                   ),
                 ),
                 child: Row(
@@ -69,7 +70,9 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                     Icon(
                       sosState.isStealth ? Icons.visibility_off : Icons.volume_up,
                       size: 16,
-                      color: sosState.isStealth ? Colors.purpleAccent : Colors.redAccent,
+                      color: sosState.isStealth
+                          ? AppColors.brandBlush
+                          : AppColors.emergencyRed,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -104,8 +107,8 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                         child: CircularProgressIndicator(
                           value: progress,
                           strokeWidth: 8,
-                          backgroundColor: Colors.red.withValues(alpha: 0.18),
-                          valueColor: const AlwaysStoppedAnimation<Color>(Colors.redAccent),
+                          backgroundColor: AppColors.emergencyRed.withValues(alpha: 0.18),
+                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.emergencyRed),
                         ),
                       ),
                       Container(
@@ -115,13 +118,13 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              Colors.red.withValues(alpha: 0.42),
-                              const Color(0xFF28050A).withValues(alpha: 0.85),
+                              AppColors.emergencyRed.withValues(alpha: 0.42),
+                              AppColors.darkCard.withValues(alpha: 0.92),
                             ],
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.red.withValues(alpha: 0.55),
+                              color: AppColors.emergencyRed.withValues(alpha: 0.55),
                               blurRadius: 36,
                               spreadRadius: 4,
                             ),
@@ -174,7 +177,7 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                 isActivating ? 'ENGAGING EMERGENCY PROTOCOL' : 'BROADCASTING DISTRESS',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Colors.redAccent,
+                  color: AppColors.emergencyRed,
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.8,
@@ -187,7 +190,7 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                 'Siren alarm, live GPS broadcast & trusted guardian alerts trigger automatically when countdown completes.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: AppColors.darkMutedForeground,
                   fontSize: 13,
                   height: 1.45,
                 ),
@@ -205,7 +208,7 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                       ref.read(sosProvider.notifier).activateImmediately();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE11D48),
+                      backgroundColor: AppColors.emergencyRed,
                       foregroundColor: Colors.white,
                       elevation: 6,
                       shape: RoundedRectangleBorder(
@@ -235,8 +238,8 @@ class _SosCountdownOverlayState extends ConsumerState<SosCountdownOverlay>
                     ref.read(sosProvider.notifier).cancelSos();
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.red.shade900,
+                    backgroundColor: AppColors.darkForeground,
+                    foregroundColor: AppColors.darkBackground,
                     elevation: 6,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),

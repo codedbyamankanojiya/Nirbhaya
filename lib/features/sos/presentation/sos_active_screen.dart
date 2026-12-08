@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/features/contacts/providers/contacts_provider.dart';
+import 'package:nirbhaya/features/settings/providers/settings_provider.dart';
 import 'package:nirbhaya/features/sos/domain/sos_state.dart';
 import 'package:nirbhaya/features/sos/providers/sos_provider.dart';
 
@@ -101,12 +104,124 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
     }
   }
 
+  Future<bool> _verifySafetyPinIfSet() async {
+    final configuredPin = ref.read(safetySettingsProvider).pinCode;
+    if (configuredPin == null || configuredPin.isEmpty) {
+      return true;
+    }
+
+    final controller = TextEditingController();
+    String? errorText;
+
+    final verified = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            backgroundColor: AppColors.darkCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.darkBorder),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.lock_outline, color: AppColors.brandRose, size: 22),
+                SizedBox(width: 10),
+                Text(
+                  'Enter Safety PIN',
+                  style: TextStyle(
+                    color: AppColors.darkForeground,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Confirm your 4-digit Safety PIN before stopping the emergency broadcast.',
+                  style: TextStyle(
+                    color: AppColors.darkMutedForeground,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.darkForeground,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 12,
+                  ),
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: '••••',
+                    errorText: errorText,
+                    filled: true,
+                    fillColor: AppColors.darkBackground,
+                  ),
+                  onSubmitted: (_) {
+                    if (controller.text.trim() == configuredPin) {
+                      Navigator.of(dialogContext).pop(true);
+                    } else {
+                      setDialogState(() {
+                        errorText = 'Incorrect Safety PIN';
+                      });
+                    }
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Keep Active'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.brandCrimson,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () {
+                  if (controller.text.trim() == configuredPin) {
+                    Navigator.of(dialogContext).pop(true);
+                  } else {
+                    setDialogState(() {
+                      errorText = 'Incorrect Safety PIN';
+                    });
+                  }
+                },
+                child: const Text('Verify PIN'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    controller.dispose();
+    return verified ?? false;
+  }
+
   Future<void> _handleImSafe() async {
+    if (!await _verifySafetyPinIfSet()) return;
     await ref.read(sosProvider.notifier).resolveSos();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          backgroundColor: Color(0xFF059669),
+          backgroundColor: AppColors.safeGreen,
           behavior: SnackBarBehavior.floating,
           content: Text('Distress alert resolved. You are marked safe.'),
         ),
@@ -116,11 +231,12 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
   }
 
   Future<void> _handleCancel() async {
+    if (!await _verifySafetyPinIfSet()) return;
     await ref.read(sosProvider.notifier).cancelSos();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          backgroundColor: Color(0xFF1E1E2C),
+          backgroundColor: AppColors.darkCardElevated,
           behavior: SnackBarBehavior.floating,
           content: Text('Emergency distress cancelled.'),
         ),
@@ -146,15 +262,15 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: const Color(0xFF160407),
+        backgroundColor: AppColors.darkBackground,
         body: Container(
           decoration: BoxDecoration(
             gradient: RadialGradient(
               center: const Alignment(0, -0.25),
-              radius: 1.1,
+              radius: 1.15,
               colors: [
-                const Color(0xFF7F1D1D).withValues(alpha: 0.45),
-                const Color(0xFF160407),
+                AppColors.emergencyRed.withValues(alpha: 0.34),
+                AppColors.darkBackground,
               ],
             ),
           ),
@@ -212,16 +328,19 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                                 height: 176,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  gradient: RadialGradient(
+                                  gradient: const RadialGradient(
                                     colors: [
-                                      const Color(0xFFEF4444).withValues(alpha: 0.85),
-                                      const Color(0xFF991B1B),
+                                      AppColors.emergencyRed,
+                                      Color(0xFF991B1B),
                                     ],
                                   ),
-                                  border: Border.all(color: const Color(0xFFFCA5A5), width: 3.5),
+                                  border: Border.all(
+                                    color: AppColors.brandBlush.withValues(alpha: 0.85),
+                                    width: 3,
+                                  ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.redAccent.withValues(alpha: 0.65),
+                                      color: AppColors.emergencyRed.withValues(alpha: 0.55),
                                       blurRadius: 42,
                                       spreadRadius: 10,
                                     ),
@@ -258,7 +377,7 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                               'DISTRESS SIGNAL BROADCASTING',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Color(0xFFFCA5A5),
+                                color: AppColors.brandBlush,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1.4,
@@ -271,9 +390,9 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.45),
+                                color: AppColors.darkCard.withValues(alpha: 0.85),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: Colors.white12),
+                                border: Border.all(color: AppColors.darkBorder),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -283,8 +402,8 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                                         ? Icons.gps_fixed
                                         : Icons.gps_not_fixed,
                                     color: (sosState.latitude != null && sosState.longitude != null)
-                                        ? Colors.greenAccent
-                                        : Colors.amberAccent,
+                                        ? AppColors.safeGreen
+                                        : AppColors.warningAmber,
                                     size: 18,
                                   ),
                                   const SizedBox(width: 8),
@@ -318,7 +437,7 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                                         ? 'Loud Siren: ON'
                                         : 'Loud Siren: OFF',
                                     isActive: sosState.isSirenActive,
-                                    activeColor: const Color(0xFFE11D48),
+                                    activeColor: AppColors.emergencyRed,
                                     onTap: () => ref.read(sosProvider.notifier).toggleSiren(),
                                   ),
                                 ),
@@ -332,7 +451,7 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                                         ? 'Strobe Light: ON'
                                         : 'Strobe Light: OFF',
                                     isActive: sosState.isTorchActive,
-                                    activeColor: Colors.amber.shade700,
+                                    activeColor: AppColors.warningAmber,
                                     onTap: () => ref.read(sosProvider.notifier).toggleTorch(),
                                   ),
                                 ),
@@ -349,7 +468,7 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                                   child: ElevatedButton.icon(
                                     onPressed: () => _callEmergency('112'),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.red.shade700,
+                                      backgroundColor: AppColors.emergencyRed,
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(vertical: 14),
                                       shape: RoundedRectangleBorder(
@@ -368,7 +487,7 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                                   child: ElevatedButton.icon(
                                     onPressed: () => _sendEmergencySms(sosState),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.amber.shade800,
+                                      backgroundColor: AppColors.brandCrimson,
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(vertical: 14),
                                       shape: RoundedRectangleBorder(
@@ -394,7 +513,7 @@ class _SosActiveScreenState extends ConsumerState<SosActiveScreen>
                               child: ElevatedButton.icon(
                                 onPressed: _handleImSafe,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF059669),
+                                  backgroundColor: AppColors.safeGreen,
                                   foregroundColor: Colors.white,
                                   elevation: 4,
                                   shape: RoundedRectangleBorder(
