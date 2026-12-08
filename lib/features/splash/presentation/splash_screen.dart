@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nirbhaya/app/theme.dart';
+import 'package:nirbhaya/shared/widgets/nirbhaya_ui.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -21,8 +22,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
 
-    // Navigate to Home screen after animated brand entrance
-    Future.delayed(const Duration(milliseconds: 2400), () {
+    Future.delayed(const Duration(milliseconds: 2200), () {
       if (mounted) {
         context.go('/');
       }
@@ -38,26 +38,26 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF09080F),
+      backgroundColor: AppColors.darkBackground,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Ambient background glow
+          // Emblem-matched Obsidian + Rose/Violet Radial Bloom
           AnimatedBuilder(
             animation: _glowController,
             builder: (context, child) {
-              final scale = 1.0 + (_glowController.value * 0.15);
-              final opacity = 0.25 + (_glowController.value * 0.15);
+              final scale = 1.0 + (_glowController.value * 0.14);
+              final opacity = 0.22 + (_glowController.value * 0.14);
               return Center(
                 child: Container(
-                  width: 320 * scale,
-                  height: 320 * scale,
+                  width: 340 * scale,
+                  height: 340 * scale,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        const Color(0xFFE11D48).withValues(alpha: opacity),
-                        const Color(0xFF7C3AED).withValues(alpha: opacity * 0.5),
+                        AppColors.brandRose.withValues(alpha: opacity),
+                        AppColors.brandViolet.withValues(alpha: opacity * 0.6),
                         Colors.transparent,
                       ],
                     ),
@@ -67,60 +67,31 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             },
           ),
 
-          // Central Animated Brand Cluster
+          // Central Brand Cluster
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Signature Logo Emblem
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFE11D48), Color(0xFFF59E0B)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE11D48).withValues(alpha: 0.4),
-                        blurRadius: 28,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(26),
-                    child: Image.asset(
-                      'assets/images/Nirbhaya-Emblem.png',
-                      width: 120,
-                      height: 120,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                )
+                const NirbhayaEmblemFrame(size: 124, borderRadius: 32)
                     .animate()
-                    .fadeIn(duration: 600.ms, curve: Curves.easeOut)
+                    .fadeIn(duration: 550.ms, curve: Curves.easeOut)
                     .scale(
-                      begin: const Offset(0.7, 0.7),
+                      begin: const Offset(0.75, 0.75),
                       end: const Offset(1.0, 1.0),
-                      duration: 800.ms,
+                      duration: 750.ms,
                       curve: Curves.easeOutBack,
                     )
                     .shimmer(
-                      delay: 900.ms,
-                      duration: 1200.ms,
-                      color: Colors.white24,
+                      delay: 850.ms,
+                      duration: 1100.ms,
+                      color: AppColors.brandBlush.withValues(alpha: 0.25),
                     ),
 
                 const SizedBox(height: AppSpacing.lg),
 
-                // App Title
                 ShaderMask(
                   shaderCallback: (bounds) => const LinearGradient(
-                    colors: [Colors.white, Color(0xFFFDA4AF)],
+                    colors: [Colors.white, AppColors.brandBlush],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ).createShader(bounds),
@@ -135,29 +106,28 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   ),
                 )
                     .animate()
-                    .fadeIn(delay: 350.ms, duration: 600.ms)
-                    .slideY(begin: 0.35, end: 0, duration: 600.ms, curve: Curves.easeOutCubic),
+                    .fadeIn(delay: 300.ms, duration: 550.ms)
+                    .slideY(begin: 0.3, end: 0, duration: 550.ms, curve: Curves.easeOutCubic),
 
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 6),
 
-                // Tagline / Subtitle
-                const Text(
+                Text(
                   'FEARLESS  •  PROTECTED  •  EMPOWERED',
                   style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 2.2,
+                    fontSize: 10.5,
+                    letterSpacing: 2.4,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFFE2E8F0),
+                    color: AppColors.brandBlush.withValues(alpha: 0.72),
                   ),
                 )
                     .animate()
-                    .fadeIn(delay: 600.ms, duration: 600.ms)
-                    .slideY(begin: 0.2, end: 0, duration: 500.ms),
+                    .fadeIn(delay: 550.ms, duration: 500.ms)
+                    .slideY(begin: 0.2, end: 0, duration: 450.ms),
               ],
             ),
           ),
 
-          // Bottom Security Badge & Loading Indicator
+          // Bottom Loading & Trust Pill
           Positioned(
             left: 0,
             right: 0,
@@ -170,7 +140,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   child: CircularProgressIndicator(
                     strokeWidth: 2.2,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      const Color(0xFFE11D48).withValues(alpha: 0.8),
+                      AppColors.brandRose.withValues(alpha: 0.85),
                     ),
                   ),
                 ),
@@ -179,30 +149,27 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.shield,
+                      Icons.verified_user_outlined,
                       size: 14,
-                      color: Colors.white.withValues(alpha: 0.4),
+                      color: AppColors.darkMutedForeground.withValues(alpha: 0.75),
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'End-to-End Encrypted Safety Network',
                       style: TextStyle(
                         fontSize: 11,
-                        letterSpacing: 0.5,
-                        color: Colors.white.withValues(alpha: 0.5),
+                        letterSpacing: 0.4,
+                        color: AppColors.darkMutedForeground.withValues(alpha: 0.8),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ],
-            )
-                .animate()
-                .fadeIn(delay: 800.ms, duration: 600.ms),
+            ).animate().fadeIn(delay: 700.ms, duration: 500.ms),
           ),
         ],
       ),
     );
   }
 }
-

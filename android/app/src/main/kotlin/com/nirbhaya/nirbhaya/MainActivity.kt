@@ -1,6 +1,10 @@
 package com.nirbhaya.nirbhaya
 
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioAttributes
@@ -13,19 +17,25 @@ import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterActivity(), SensorEventListener {
     companion object {
         private const val CHANNEL = "com.nirbhaya.nirbhaya/emergency_hardware"
         private const val SAMPLE_RATE = 44100
+        private const val TRIGGER_COOLDOWN_MS = 6000L
     }
+
+    private var methodChannel: MethodChannel? = null
 
     private var sirenTrack: AudioTrack? = null
     private var previousAlarmVolume: Int? = null
@@ -38,6 +48,18 @@ class MainActivity : FlutterActivity() {
 
     private var mediaRecorder: MediaRecorder? = null
     private var currentAudioFilePath: String? = null
+
+    // Hardware SOS trigger config & state
+    private var volumeTriggerEnabled = true
+    private var shakeSensitivity = 2.0
+    private val volumeTapTimestamps = ArrayList<Long>()
+    private val shakeSpikeTimestamps = ArrayList<Long>()
+    private var lastShakeSpikeTime = 0L
+    private var lastHardwareTriggerTime = 0L
+
+    private var sensorManager: SensorManager? = null
+    private var accelerometer: Sensor? = null
+    private var isSensorRegistered = false
 
     private val torchRunnable = object : Runnable {
         override fun run() {
@@ -60,7 +82,13 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        methodChannel = channel
+
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "startSiren" -> {
                     startSiren()
@@ -98,8 +126,100 @@ class MainActivity : FlutterActivity() {
                     val path = stopAudioRecord()
                     result.success(path)
                 }
+                "setHardwareTriggers" -> {
+                    volumeTriggerEnabled = call.argument<Boolean>("volumeTrigger") ?: true
+                    shakeSensitivity = call.argument<Double>("shakeSensitivity") ?: 2.0
+                    updateShakeSensorRegistration()
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
+        }
+        updateShakeSensorRegistration()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateShakeSensorRegistration()
+    }
+
+    override fun onPause() {
+        unregisterShakeSensor()
+        super.onPause()
+    }
+
+    private fun updateShakeSensorRegistration() {
+        if (shakeSensitivity > 0.0 && accelerometer != null) {
+            if (!isSensorRegistered) {
+                sensorManager?.registerListener(
+                    this,
+                    accelerometer,
+                    SensorManager.SENSOR_DELAY_UI
+                )
+                isSensorRegistered = true
+            }
+        } else {
+            unregisterShakeSensor()
+        }
+    }
+
+    private fun unregisterShakeSensor() {
+        if (isSensorRegistered) {
+            sensorManager?.unregisterListener(this)
+            isSensorRegistered = false
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeTriggerEnabled &&
+            event?.repeatCount == 0 &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            val now = System.currentTimeMillis()
+            volumeTapTimestamps.add(now)
+            volumeTapTimestamps.removeAll { now - it > 1400L }
+            if (volumeTapTimestamps.size >= 3) {
+                volumeTapTimestamps.clear()
+                dispatchHardwareSosTrigger("volume")
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (shakeSensitivity <= 0.0 || event?.sensor?.type != Sensor.TYPE_ACCELEROMETER) return
+        val x = event.values[0].toDouble()
+        val y = event.values[1].toDouble()
+        val z = event.values[2].toDouble()
+        val magnitude = sqrt(x * x + y * y + z * z)
+        val delta = abs(magnitude - SensorManager.GRAVITY_EARTH)
+
+        val threshold = when {
+            shakeSensitivity >= 2.5 -> 9.5
+            shakeSensitivity >= 1.5 -> 13.5
+            else -> 18.0
+        }
+
+        val now = System.currentTimeMillis()
+        if (delta > threshold && (now - lastShakeSpikeTime) > 220L) {
+            lastShakeSpikeTime = now
+            shakeSpikeTimestamps.add(now)
+            shakeSpikeTimestamps.removeAll { now - it > 1300L }
+            if (shakeSpikeTimestamps.size >= 3) {
+                shakeSpikeTimestamps.clear()
+                dispatchHardwareSosTrigger("shake")
+            }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
+    private fun dispatchHardwareSosTrigger(source: String) {
+        val now = System.currentTimeMillis()
+        if (now - lastHardwareTriggerTime < TRIGGER_COOLDOWN_MS) return
+        lastHardwareTriggerTime = now
+        Handler(Looper.getMainLooper()).post {
+            methodChannel?.invokeMethod("onHardwareSosTrigger", source)
         }
     }
 
@@ -118,7 +238,6 @@ class MainActivity : FlutterActivity() {
                         0
                     )
                 } catch (_: Exception) {
-                    // Ignore if DND policy restricts volume change
                 }
             }
 
@@ -128,7 +247,7 @@ class MainActivity : FlutterActivity() {
             val samples = ShortArray(numSamples)
             val centerFreq = 1080.0
             val sweepAmplitude = 380.0
-            val sweepRate = 1.5 // 3 full sweeps in 2s -> continuous phase at loop seam
+            val sweepRate = 1.5
 
             for (i in 0 until numSamples) {
                 val t = i.toDouble() / SAMPLE_RATE
@@ -372,6 +491,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        unregisterShakeSensor()
         stopSiren()
         stopRingtone()
         stopTorchStrobe()

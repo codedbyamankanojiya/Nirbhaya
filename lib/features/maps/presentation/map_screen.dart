@@ -80,7 +80,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
           children: [
             FloatingActionButton.small(
               heroTag: 'map_follow_toggle',
-              backgroundColor: mapState.followUser ? AppColors.brandCrimson : const Color(0xFF1E1E2C),
+              backgroundColor: mapState.followUser ? AppColors.brandCrimson : AppColors.darkCardElevated,
               foregroundColor: Colors.white,
               onPressed: () => ref.read(mapProvider.notifier).toggleFollowUser(),
               tooltip: mapState.followUser ? 'Locking Camera to GPS' : 'Free Camera',
@@ -135,32 +135,32 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                                 return Stack(
                                   alignment: Alignment.center,
                                   children: [
-                                    Container(
-                                      width: 24 + (_radarController.value * 40),
-                                      height: 24 + (_radarController.value * 40),
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: Colors.blueAccent.withValues(
-                                          alpha: (1.0 - _radarController.value) * 0.4,
+                                      Container(
+                                        width: 24 + (_radarController.value * 40),
+                                        height: 24 + (_radarController.value * 40),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: AppColors.brandRose.withValues(
+                                            alpha: (1.0 - _radarController.value) * 0.42,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    Container(
-                                      width: 20,
-                                      height: 20,
-                                      decoration: BoxDecoration(
-                                        color: Colors.blueAccent,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 3),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.blue.withValues(alpha: 0.6),
-                                            blurRadius: 10,
-                                            spreadRadius: 2,
-                                          ),
-                                        ],
+                                      Container(
+                                        width: 20,
+                                        height: 20,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.brandCrimson,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 3),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: AppColors.brandRose.withValues(alpha: 0.65),
+                                              blurRadius: 10,
+                                              spreadRadius: 2,
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 );
                               },
@@ -210,9 +210,9 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF101018).withValues(alpha: 0.9),
+                      color: AppColors.darkCard.withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white12),
+                      border: Border.all(color: AppColors.darkBorder),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -221,7 +221,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                           width: 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: mapState.isLiveTracking ? Colors.greenAccent : Colors.amberAccent,
+                            color: mapState.isLiveTracking ? AppColors.safeGreen : AppColors.warningAmber,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -229,7 +229,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                         Text(
                           mapState.isLiveTracking ? 'Live GPS Stream Active' : 'Acquiring GPS Signal...',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.darkForeground,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -238,7 +238,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                           const SizedBox(width: 6),
                           Text(
                             '±${mapState.accuracy!.toStringAsFixed(0)}m',
-                            style: const TextStyle(color: Colors.white54, fontSize: 11),
+                            style: const TextStyle(color: AppColors.darkMutedForeground, fontSize: 11),
                           ),
                         ],
                       ],
@@ -255,7 +255,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.amber.shade900,
+                        color: AppColors.warningAmber,
                         borderRadius: AppRadius.baseRadius,
                       ),
                       child: Row(
@@ -286,17 +286,17 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
                       : Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF101018).withValues(alpha: 0.9),
+                            color: AppColors.darkCard.withValues(alpha: 0.92),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white12),
+                            border: Border.all(color: AppColors.darkBorder),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _legendItem(Colors.blue, Icons.shield, 'Police'),
-                              _legendItem(Colors.red, Icons.local_hospital, 'Hospital'),
-                              _legendItem(Colors.purple, Icons.home, 'Shelter'),
-                              _legendItem(Colors.orange, Icons.local_fire_department, 'Fire'),
+                              _legendItem(AppColors.brandViolet, Icons.shield, 'Police'),
+                              _legendItem(AppColors.emergencyRed, Icons.local_hospital, 'Hospital'),
+                              _legendItem(AppColors.safeGreen, Icons.home, 'Shelter'),
+                              _legendItem(AppColors.warningAmber, Icons.local_fire_department, 'Fire'),
                             ],
                           ),
                         ),
@@ -332,15 +332,15 @@ class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProvider
   Color _getPlaceColor(String type) {
     switch (type) {
       case 'police':
-        return Colors.blue;
+        return AppColors.brandViolet;
       case 'hospital':
-        return Colors.red;
+        return AppColors.emergencyRed;
       case 'shelter':
-        return Colors.purple;
+        return AppColors.safeGreen;
       case 'fire':
-        return Colors.orange;
+        return AppColors.warningAmber;
       default:
-        return Colors.grey;
+        return AppColors.darkMutedForeground;
     }
   }
 
@@ -369,7 +369,7 @@ class _PlaceDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: const Color(0xFF181824),
+      color: AppColors.darkCard,
       elevation: 8,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -420,17 +420,17 @@ class _PlaceDetailCard extends StatelessWidget {
             if (place.phone != null)
               IconButton(
                 onPressed: () => _callPlace(place.phone!),
-                icon: const Icon(Icons.phone, color: Colors.greenAccent),
+                icon: const Icon(Icons.phone, color: AppColors.brandCrimson),
                 tooltip: 'Direct Call',
               ),
             IconButton(
               onPressed: () => _openDirections(place.position),
-              icon: const Icon(Icons.directions, color: Colors.blueAccent),
+              icon: const Icon(Icons.directions, color: AppColors.darkForeground),
               tooltip: 'Get Directions',
             ),
             IconButton(
               onPressed: onClose,
-              icon: const Icon(Icons.close, color: Colors.white54),
+              icon: const Icon(Icons.close, color: AppColors.darkMutedForeground),
             ),
           ],
         ),
@@ -457,15 +457,15 @@ class _PlaceDetailCard extends StatelessWidget {
   Color _getColor() {
     switch (place.type) {
       case 'police':
-        return Colors.blue;
+        return AppColors.brandViolet;
       case 'hospital':
-        return Colors.redAccent;
+        return AppColors.emergencyRed;
       case 'shelter':
-        return Colors.purpleAccent;
+        return AppColors.safeGreen;
       case 'fire':
-        return Colors.orangeAccent;
+        return AppColors.warningAmber;
       default:
-        return Colors.grey;
+        return AppColors.darkMutedForeground;
     }
   }
 
