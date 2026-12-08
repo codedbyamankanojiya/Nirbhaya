@@ -2,9 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Controls native hardware safety mechanisms: loud SOS alarm siren, countdown
-/// alert beeps, fake-call ringtone, SOS flashlight strobe, and covert audio capture.
+/// alert beeps, fake-call ringtone, SOS flashlight strobe, covert audio capture,
+/// and volume/shake emergency hardware triggers.
 class EmergencyAudioService {
-  EmergencyAudioService._();
+  EmergencyAudioService._() {
+    _channel.setMethodCallHandler(_handleNativeCall);
+  }
 
   static final EmergencyAudioService instance = EmergencyAudioService._();
 
@@ -13,9 +16,34 @@ class EmergencyAudioService {
 
   bool _isSirenPlaying = false;
   bool _isTorchActive = false;
+  void Function(String source)? _onHardwareSosTrigger;
 
   bool get isSirenPlaying => _isSirenPlaying;
   bool get isTorchActive => _isTorchActive;
+
+  void setOnHardwareSosTrigger(void Function(String source)? callback) {
+    _onHardwareSosTrigger = callback;
+  }
+
+  Future<dynamic> _handleNativeCall(MethodCall call) async {
+    if (call.method == 'onHardwareSosTrigger') {
+      final source = call.arguments?.toString() ?? 'hardware';
+      _onHardwareSosTrigger?.call(source);
+    }
+    return null;
+  }
+
+  Future<void> configureHardwareTriggers({
+    required bool volumeTrigger,
+    required double shakeSensitivity,
+  }) async {
+    try {
+      await _channel.invokeMethod('setHardwareTriggers', {
+        'volumeTrigger': volumeTrigger,
+        'shakeSensitivity': shakeSensitivity,
+      });
+    } catch (_) {}
+  }
 
   Future<void> playCountdownBeep() async {
     try {

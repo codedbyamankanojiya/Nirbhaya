@@ -1,15 +1,24 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nirbhaya/features/contacts/domain/contact_model.dart';
 import 'package:nirbhaya/features/auth/domain/user_model.dart';
 import 'package:nirbhaya/features/incidents/domain/incident_model.dart';
 
 class FirebaseSyncService {
+  bool get _isFirebaseReady => Firebase.apps.isNotEmpty;
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   FirebaseAuth get _auth => FirebaseAuth.instance;
 
-  String get _currentUserId => _auth.currentUser?.uid ?? 'guest_device_user';
+  String get _currentUserId {
+    if (!_isFirebaseReady) return 'guest_device_user';
+    try {
+      return _auth.currentUser?.uid ?? 'guest_device_user';
+    } catch (_) {
+      return 'guest_device_user';
+    }
+  }
 
   /// Dispatches an active SOS distress signal to Cloud Firestore without
   /// blocking offline execution (returns client-generated ID immediately).
@@ -18,6 +27,7 @@ class FirebaseSyncService {
     required double? longitude,
     required String description,
   }) async {
+    if (!_isFirebaseReady) return null;
     try {
       final docRef = _firestore.collection('sos_alerts').doc();
       // Fire-and-forget Firestore write so offline mode buffers locally
@@ -71,6 +81,7 @@ class FirebaseSyncService {
 
   /// Syncs user emergency contacts to Cloud Firestore
   Future<void> syncEmergencyContacts(List<EmergencyContact> contacts) async {
+    if (!_isFirebaseReady) return;
     try {
       final batch = _firestore.batch();
       final contactsCollection = _firestore
@@ -101,6 +112,7 @@ class FirebaseSyncService {
 
   /// Syncs user profile and medical card details to Cloud Firestore
   Future<void> syncProfile(ProfileModel profile) async {
+    if (!_isFirebaseReady) return;
     try {
       _firestore.collection('users').doc(_currentUserId).set({
         'id': profile.id,
@@ -129,6 +141,7 @@ class FirebaseSyncService {
 
   /// Loads user profile from Cloud Firestore
   Future<ProfileModel?> fetchProfile(String uid) async {
+    if (!_isFirebaseReady) return null;
     try {
       final snap = await _firestore
           .collection('users')
@@ -164,6 +177,7 @@ class FirebaseSyncService {
 
   /// Syncs an incident report to Cloud Firestore
   Future<void> syncIncident(Incident incident) async {
+    if (!_isFirebaseReady) return;
     try {
       _firestore.collection('incidents').doc(incident.id).set(
         incident.toJson(),

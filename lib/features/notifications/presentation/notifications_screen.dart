@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/notifications_provider.dart';
 import '../domain/notification_model.dart';
 import '../../../shared/widgets/app_header.dart';
+import '../../../shared/widgets/nirbhaya_ui.dart';
 import '../../../shared/extensions/context_extensions.dart';
 import '../../../app/theme.dart';
 
@@ -29,16 +30,14 @@ class NotificationsScreen extends ConsumerWidget {
   Color _getColorForType(String type, BuildContext context) {
     switch (type.toUpperCase()) {
       case 'EMERGENCY':
-        return context.colorScheme.error;
+        return AppColors.emergencyRed;
       case 'INCIDENT':
-        return Colors.orange;
       case 'SECURITY':
-        return Colors.blueAccent;
       case 'ACCOUNT':
-        return Colors.green;
+        return context.isDark ? AppColors.brandBlush : AppColors.brandCrimson;
       case 'SYSTEM':
       default:
-        return context.colorScheme.onSurfaceVariant;
+        return context.mutedInk;
     }
   }
 
@@ -129,15 +128,9 @@ class NotificationsScreen extends ConsumerWidget {
                 children: [
                   for (final group in grouped.keys)
                     if (grouped[group]!.isNotEmpty) ...[
-                      Padding(
+                      AppSectionLabel(
+                        group,
                         padding: const EdgeInsets.only(bottom: AppSpacing.sm, top: AppSpacing.sm),
-                        child: Text(
-                          group,
-                          style: context.textTheme.labelMedium?.copyWith(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                       ),
                       ...grouped[group]!.map((notification) {
                         return Dismissible(
@@ -177,17 +170,11 @@ class NotificationsScreen extends ConsumerWidget {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(10),
-                                      decoration: BoxDecoration(
-                                        color: _getColorForType(notification.type, context).withValues(alpha: 0.14),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        _getIconForType(notification.type),
-                                        color: _getColorForType(notification.type, context),
-                                        size: 22,
-                                      ),
+                                    MonochromeIconBox(
+                                      icon: _getIconForType(notification.type),
+                                      tint: _getColorForType(notification.type, context),
+                                      boxSize: 40,
+                                      size: 20,
                                     ),
                                     const SizedBox(width: AppSpacing.md),
                                     Expanded(

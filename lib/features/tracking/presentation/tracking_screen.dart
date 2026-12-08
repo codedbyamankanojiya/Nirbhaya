@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/shared/widgets/app_header.dart';
+import 'package:nirbhaya/shared/widgets/nirbhaya_ui.dart';
 import 'package:nirbhaya/features/tracking/domain/tracking_model.dart';
 import 'package:nirbhaya/features/tracking/providers/tracking_provider.dart';
 
@@ -29,7 +30,7 @@ class TrackingScreen extends ConsumerWidget {
       messenger.showSnackBar(
         const SnackBar(
           content: Text('Waiting for GPS coordinates...'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.emergencyRed,
         ),
       );
       return;
@@ -47,7 +48,7 @@ class TrackingScreen extends ConsumerWidget {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Location link: $mapLink'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.darkCardElevated,
         ),
       );
     }
@@ -88,14 +89,8 @@ class TrackingScreen extends ConsumerWidget {
 
               const SizedBox(height: AppSpacing.xl),
 
-              Text(
-                'Past Journeys',
-                style: context.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
+              const AppSectionLabel('Past Journeys'),
+              const SizedBox(height: AppSpacing.xs),
 
               if (state.history.isEmpty)
                 Center(
@@ -132,17 +127,10 @@ class TrackingScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.brandCrimson.withValues(alpha: 0.12),
-              ),
-              child: const Icon(
-                Icons.navigation_outlined,
-                size: 46,
-                color: AppColors.brandCrimson,
-              ),
+            const MonochromeIconBox(
+              icon: Icons.navigation_outlined,
+              boxSize: 68,
+              size: 32,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -190,23 +178,41 @@ class TrackingScreen extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.baseRadius,
-        side: BorderSide(color: Colors.greenAccent.withValues(alpha: 0.5)),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           children: [
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const _PulsingLiveDot(),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  'Live Journey Active',
-                  style: context.textTheme.titleMedium?.copyWith(
-                    color: Colors.green,
-                    fontWeight: FontWeight.bold,
+                Row(
+                  children: [
+                    const _PulsingLiveDot(),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      'Live Journey Active',
+                      style: context.textTheme.titleMedium?.copyWith(
+                        color: context.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: context.surfaceElevated,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: context.hairlineBorder),
+                  ),
+                  child: Text(
+                    'GPS ACTIVE',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: context.mutedInk,
+                    ),
                   ),
                 ),
               ],
@@ -224,15 +230,16 @@ class TrackingScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                  color: context.surfaceElevated,
                   borderRadius: AppRadius.baseRadius,
+                  border: Border.all(color: context.hairlineBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.location_on,
-                      color: Colors.green,
-                      size: 24,
+                    const MonochromeIconBox(
+                      icon: Icons.my_location_outlined,
+                      boxSize: 38,
+                      size: 19,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
@@ -283,14 +290,14 @@ class TrackingScreen extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _shareLiveLocation(state, context),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.blueAccent,
-                      side: const BorderSide(color: Colors.blueAccent),
+                      foregroundColor: context.ink,
+                      side: BorderSide(color: context.hairlineBorder),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: const Icon(Icons.share_location),
+                    icon: const Icon(Icons.share_location, size: 18),
                     label: const Text('Share'),
                   ),
                 ),
@@ -299,14 +306,14 @@ class TrackingScreen extends ConsumerWidget {
                   child: FilledButton.icon(
                     onPressed: () => notifier.stopJourney(),
                     style: FilledButton.styleFrom(
-                      backgroundColor: Colors.red.shade700,
+                      backgroundColor: AppColors.brandCrimson,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: const Icon(Icons.stop),
+                    icon: const Icon(Icons.stop, size: 18),
                     label: const Text('End Journey'),
                   ),
                 ),
@@ -329,9 +336,10 @@ class TrackingScreen extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Colors.green.withValues(alpha: 0.14),
-          child: const Icon(Icons.check, color: Colors.green, size: 20),
+        leading: const MonochromeIconBox(
+          icon: Icons.route_outlined,
+          boxSize: 38,
+          size: 19,
         ),
         title: Text(
           dateFormat.format(journey.startTime),
@@ -384,16 +392,16 @@ class _PulsingLiveDotState extends State<_PulsingLiveDot>
       builder: (context, _) {
         final v = 0.5 + (_controller.value * 0.5);
         return Container(
-          width: 12,
-          height: 12,
+          width: 10,
+          height: 10,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.green.withValues(alpha: v),
+            color: AppColors.brandRose.withValues(alpha: v),
             boxShadow: [
               BoxShadow(
-                color: Colors.green.withValues(alpha: 0.55),
-                blurRadius: 8 * v,
-                spreadRadius: 2 * v,
+                color: AppColors.brandRose.withValues(alpha: 0.4),
+                blurRadius: 6 * v,
+                spreadRadius: 1.5 * v,
               ),
             ],
           ),

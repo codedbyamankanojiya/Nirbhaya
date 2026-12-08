@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:nirbhaya/app/theme.dart';
+import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/shared/widgets/app_header.dart';
 import 'package:nirbhaya/features/ai_assistant/providers/chat_provider.dart';
 import 'package:nirbhaya/features/sos/providers/sos_provider.dart';
@@ -121,7 +122,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final isUser = message.isUser;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final aiBubbleColor = theme.cardTheme.color ?? const Color(0xFF14131E);
+    final aiBubbleColor = context.surfaceCard;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
