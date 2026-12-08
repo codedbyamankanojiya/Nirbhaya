@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nirbhaya/app/config.dart';
+import 'package:nirbhaya/core/services/emergency_audio_service.dart';
 import 'package:nirbhaya/features/ai_assistant/data/gemini_service.dart';
 
 class SafetySettingsState {
@@ -36,6 +37,7 @@ class SafetySettingsState {
     bool? biometricLock,
     bool? stealthMode,
     String? pinCode,
+    bool clearPinCode = false,
     int? sosCountdownSeconds,
     bool? volumeButtonTrigger,
     double? shakeSensitivity,
@@ -45,11 +47,12 @@ class SafetySettingsState {
     double? fontScale,
     String? serverUrl,
     String? geminiApiKey,
+    bool clearGeminiKey = false,
   }) {
     return SafetySettingsState(
       biometricLock: biometricLock ?? this.biometricLock,
       stealthMode: stealthMode ?? this.stealthMode,
-      pinCode: pinCode ?? this.pinCode,
+      pinCode: clearPinCode ? null : (pinCode ?? this.pinCode),
       sosCountdownSeconds: sosCountdownSeconds ?? this.sosCountdownSeconds,
       volumeButtonTrigger: volumeButtonTrigger ?? this.volumeButtonTrigger,
       shakeSensitivity: shakeSensitivity ?? this.shakeSensitivity,
@@ -58,7 +61,7 @@ class SafetySettingsState {
       highContrast: highContrast ?? this.highContrast,
       fontScale: fontScale ?? this.fontScale,
       serverUrl: serverUrl ?? this.serverUrl,
-      geminiApiKey: geminiApiKey ?? this.geminiApiKey,
+      geminiApiKey: clearGeminiKey ? null : (geminiApiKey ?? this.geminiApiKey),
     );
   }
 }
@@ -71,19 +74,28 @@ class SafetySettingsNotifier extends StateNotifier<SafetySettingsState> {
 
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    final volumeTrigger = prefs.getBool('volume_button_trigger') ?? true;
+    final shakeSensitivity = prefs.getDouble('shake_sensitivity') ?? 2.0;
+
     state = state.copyWith(
       biometricLock: prefs.getBool('biometric_lock') ?? false,
       stealthMode: prefs.getBool('stealth_mode') ?? false,
       pinCode: prefs.getString('pin_code'),
       sosCountdownSeconds: prefs.getInt('sos_countdown_seconds') ?? 3,
-      volumeButtonTrigger: prefs.getBool('volume_button_trigger') ?? true,
-      shakeSensitivity: prefs.getDouble('shake_sensitivity') ?? 2.0,
+      volumeButtonTrigger: volumeTrigger,
+      shakeSensitivity: shakeSensitivity,
       hapticFeedback: prefs.getBool('haptic_enabled') ?? true,
       locationAccuracy: prefs.getString('location_accuracy') ?? 'high',
       highContrast: prefs.getBool('high_contrast') ?? false,
       fontScale: prefs.getDouble('font_scale') ?? 1.0,
       serverUrl: prefs.getString('custom_server_url') ?? AppConfig.effectiveBaseUrl,
-      geminiApiKey: prefs.getString(GeminiService.apiKeyStorageKey) ?? AppConfig.defaultGeminiApiKey,
+      geminiApiKey: prefs.getString(GeminiService.apiKeyStorageKey) ??
+          (AppConfig.defaultGeminiApiKey.isNotEmpty ? AppConfig.defaultGeminiApiKey : null),
+    );
+
+    await EmergencyAudioService.instance.configureHardwareTriggers(
+      volumeTrigger: volumeTrigger,
+      shakeSensitivity: shakeSensitivity,
     );
   }
 
@@ -103,10 +115,11 @@ class SafetySettingsNotifier extends StateNotifier<SafetySettingsState> {
     final prefs = await SharedPreferences.getInstance();
     if (pin != null && pin.isNotEmpty) {
       await prefs.setString('pin_code', pin);
+      state = state.copyWith(pinCode: pin);
     } else {
       await prefs.remove('pin_code');
+      state = state.copyWith(clearPinCode: true);
     }
-    state = state.copyWith(pinCode: pin);
   }
 
   Future<void> setSosCountdown(int seconds) async {
@@ -119,12 +132,20 @@ class SafetySettingsNotifier extends StateNotifier<SafetySettingsState> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('volume_button_trigger', enabled);
     state = state.copyWith(volumeButtonTrigger: enabled);
+    await EmergencyAudioService.instance.configureHardwareTriggers(
+      volumeTrigger: enabled,
+      shakeSensitivity: state.shakeSensitivity,
+    );
   }
 
   Future<void> setShakeSensitivity(double sensitivity) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('shake_sensitivity', sensitivity);
     state = state.copyWith(shakeSensitivity: sensitivity);
+    await EmergencyAudioService.instance.configureHardwareTriggers(
+      volumeTrigger: state.volumeButtonTrigger,
+      shakeSensitivity: sensitivity,
+    );
   }
 
   Future<void> setHapticFeedback(bool enabled) async {
@@ -161,10 +182,11 @@ class SafetySettingsNotifier extends StateNotifier<SafetySettingsState> {
     final prefs = await SharedPreferences.getInstance();
     if (key != null && key.isNotEmpty) {
       await prefs.setString(GeminiService.apiKeyStorageKey, key);
+      state = state.copyWith(geminiApiKey: key);
     } else {
       await prefs.remove(GeminiService.apiKeyStorageKey);
+      state = state.copyWith(clearGeminiKey: true);
     }
-    state = state.copyWith(geminiApiKey: key);
   }
 }
 
@@ -172,4 +194,3 @@ final safetySettingsProvider =
     StateNotifierProvider<SafetySettingsNotifier, SafetySettingsState>((ref) {
   return SafetySettingsNotifier();
 });
-

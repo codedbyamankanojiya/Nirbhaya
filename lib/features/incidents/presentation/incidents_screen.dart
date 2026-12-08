@@ -22,17 +22,15 @@ class IncidentsScreen extends ConsumerWidget {
 
   Color _getStatusColor(String status) {
     switch (status.toUpperCase()) {
+      case 'RESOLVED':
+        return AppColors.safeGreen;
       case 'PENDING':
       case 'REPORTED':
-        return Colors.orange;
       case 'INVESTIGATING':
-        return Colors.blue;
-      case 'RESOLVED':
-        return Colors.green;
+        return AppColors.brandRose;
       case 'CLOSED':
-        return Colors.grey;
       default:
-        return Colors.amber;
+        return AppColors.darkMutedForeground;
     }
   }
 
@@ -142,7 +140,7 @@ class IncidentsScreen extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: Colors.red, size: 48),
+              const Icon(Icons.error_outline, color: AppColors.emergencyRed, size: 48),
               const SizedBox(height: 16),
               Text('Error: $err'),
               const SizedBox(height: 16),

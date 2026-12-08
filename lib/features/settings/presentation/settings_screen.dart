@@ -8,6 +8,7 @@ import 'package:nirbhaya/features/settings/providers/settings_provider.dart';
 import 'package:nirbhaya/features/settings/providers/theme_provider.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/shared/widgets/app_header.dart';
+import 'package:nirbhaya/shared/widgets/nirbhaya_ui.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -46,7 +47,7 @@ class SettingsScreen extends ConsumerWidget {
           if (currentPin != null)
             TextButton(
               onPressed: () => Navigator.pop(ctx, ''),
-              child: const Text('Remove PIN', style: TextStyle(color: Colors.redAccent)),
+              child: const Text('Remove PIN', style: TextStyle(color: AppColors.emergencyRed)),
             ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -151,7 +152,7 @@ class SettingsScreen extends ConsumerWidget {
           if (currentKey != null && currentKey.isNotEmpty)
             TextButton(
               onPressed: () => Navigator.pop(ctx, ''),
-              child: const Text('Remove Key', style: TextStyle(color: Colors.redAccent)),
+              child: const Text('Remove Key', style: TextStyle(color: AppColors.emergencyRed)),
             ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -195,7 +196,7 @@ class SettingsScreen extends ConsumerWidget {
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber.shade800,
+                  backgroundColor: AppColors.brandCrimson,
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Clear Cache'),
@@ -279,8 +280,6 @@ class SettingsScreen extends ConsumerWidget {
     final settingsNotifier = ref.read(safetySettingsProvider.notifier);
     final themeMode = ref.watch(themeProvider);
     final isDark = themeMode == ThemeMode.dark;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     return Scaffold(
       appBar: const AppHeader(title: 'Settings', showBack: true),
@@ -291,25 +290,9 @@ class SettingsScreen extends ConsumerWidget {
           Center(
             child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFE11D48), Color(0xFFF59E0B)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(21),
-                    child: Image.asset(
-                      'assets/images/Nirbhaya-Emblem.png',
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                const NirbhayaEmblemFrame(
+                  size: 72,
+                  borderRadius: 22,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -318,7 +301,7 @@ class SettingsScreen extends ConsumerWidget {
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 2.5,
-                    color: colorScheme.onSurface,
+                    color: context.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -326,7 +309,7 @@ class SettingsScreen extends ConsumerWidget {
                   'Fearless Protection & Emergency Assistance',
                   style: TextStyle(
                     fontSize: 12,
-                    color: colorScheme.onSurfaceVariant,
+                    color: context.mutedInk,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -336,14 +319,13 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // 1. SECURITY & PRIVACY
-          _buildSectionHeader('Security & Privacy'),
+          const AppSectionLabel('Security & Privacy'),
           _buildCard([
             SwitchListTile(
               title: const Text('Biometric Authentication', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Require Fingerprint / Face Unlock on launch', style: TextStyle(fontSize: 12)),
               value: settings.biometricLock,
-              activeThumbColor: AppColors.brandCrimson,
-              secondary: const Icon(Icons.fingerprint, color: Colors.cyan),
+              secondary: const MonochromeIconBox(icon: Icons.fingerprint),
               onChanged: (v) => settingsNotifier.setBiometricLock(v),
             ),
             const Divider(height: 1),
@@ -355,7 +337,7 @@ class SettingsScreen extends ConsumerWidget {
                     : 'Not configured (tap to set 4-digit code)',
                 style: const TextStyle(fontSize: 12),
               ),
-              leading: const Icon(Icons.pin, color: Colors.amber),
+              leading: const MonochromeIconBox(icon: Icons.pin_outlined),
               trailing: const Icon(Icons.chevron_right, size: 20),
               onTap: () => _editPinCode(context, ref, settings.pinCode),
             ),
@@ -367,8 +349,7 @@ class SettingsScreen extends ConsumerWidget {
                 style: TextStyle(fontSize: 12),
               ),
               value: settings.stealthMode,
-              activeThumbColor: AppColors.brandCrimson,
-              secondary: const Icon(Icons.visibility_off_outlined, color: Colors.purpleAccent),
+              secondary: const MonochromeIconBox(icon: Icons.visibility_off_outlined),
               onChanged: (v) => settingsNotifier.setStealthMode(v),
             ),
           ]),
@@ -376,7 +357,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
 
           // 2. SOS ALERT PREFERENCES
-          _buildSectionHeader('Emergency SOS Preferences'),
+          const AppSectionLabel('Emergency SOS Preferences'),
           _buildCard([
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -390,14 +371,14 @@ class SettingsScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.brandCrimson.withValues(alpha: 0.16),
+                          color: AppColors.brandCrimson.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.brandCrimson),
+                          border: Border.all(color: AppColors.brandCrimson.withValues(alpha: 0.5)),
                         ),
                         child: Text(
                           '${settings.sosCountdownSeconds}s',
                           style: const TextStyle(
-                            color: AppColors.brandCrimson,
+                            color: AppColors.brandRose,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),
@@ -408,14 +389,13 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Prevents accidental panic trigger by allowing quick cancel window',
-                    style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                    style: TextStyle(fontSize: 12, color: context.mutedInk),
                   ),
                   Slider(
                     value: settings.sosCountdownSeconds.toDouble(),
                     min: 1,
                     max: 10,
                     divisions: 9,
-                    activeColor: AppColors.brandCrimson,
                     label: '${settings.sosCountdownSeconds}s',
                     onChanged: (val) => settingsNotifier.setSosCountdown(val.round()),
                   ),
@@ -427,8 +407,7 @@ class SettingsScreen extends ConsumerWidget {
               title: const Text('Volume Button Emergency Trigger', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Rapidly press volume buttons 3x to initiate SOS', style: TextStyle(fontSize: 12)),
               value: settings.volumeButtonTrigger,
-              activeThumbColor: AppColors.brandCrimson,
-              secondary: const Icon(Icons.volume_up_outlined, color: Colors.orange),
+              secondary: const MonochromeIconBox(icon: Icons.volume_up_outlined),
               onChanged: (v) => settingsNotifier.setVolumeButtonTrigger(v),
             ),
             const Divider(height: 1),
@@ -447,21 +426,26 @@ class SettingsScreen extends ConsumerWidget {
                             : (settings.shakeSensitivity <= 1.0
                                 ? 'Low'
                                 : (settings.shakeSensitivity <= 2.0 ? 'Medium' : 'High')),
-                        style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 12),
+                        style: TextStyle(
+                          color: settings.shakeSensitivity == 0.0
+                              ? context.mutedInk
+                              : AppColors.brandRose,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Vigorously shaking device dispatches immediate crisis signal',
-                    style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                    style: TextStyle(fontSize: 12, color: context.mutedInk),
                   ),
                   Slider(
                     value: settings.shakeSensitivity,
                     min: 0.0,
                     max: 3.0,
                     divisions: 3,
-                    activeColor: Colors.amber,
                     onChanged: (val) => settingsNotifier.setShakeSensitivity(val),
                   ),
                 ],
@@ -472,8 +456,7 @@ class SettingsScreen extends ConsumerWidget {
               title: const Text('Continuous SOS Haptic Pulse', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Continuous vibration feedback during active distress', style: TextStyle(fontSize: 12)),
               value: settings.hapticFeedback,
-              activeThumbColor: AppColors.brandCrimson,
-              secondary: const Icon(Icons.vibration, color: Colors.pinkAccent),
+              secondary: const MonochromeIconBox(icon: Icons.vibration),
               onChanged: (v) => settingsNotifier.setHapticFeedback(v),
             ),
           ]),
@@ -481,7 +464,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
 
           // 3. LOCATION ACCURACY SETTINGS
-          _buildSectionHeader('Location Stream Accuracy'),
+          const AppSectionLabel('Location Stream Accuracy'),
           _buildCard([
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -492,7 +475,7 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Control live distance filter (Eco 100m, Balanced 25m, Precision 3m)',
-                    style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                    style: TextStyle(fontSize: 12, color: context.mutedInk),
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
@@ -510,13 +493,13 @@ class SettingsScreen extends ConsumerWidget {
                           if (states.contains(WidgetState.selected)) {
                             return AppColors.brandCrimson;
                           }
-                          return colorScheme.surfaceContainerHighest.withValues(alpha: 0.4);
+                          return context.surfaceElevated;
                         }),
                         foregroundColor: WidgetStateProperty.resolveWith((states) {
                           if (states.contains(WidgetState.selected)) {
                             return Colors.white;
                           }
-                          return colorScheme.onSurface;
+                          return context.ink;
                         }),
                       ),
                     ),
@@ -529,14 +512,13 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
 
           // 4. THEME & ACCESSIBILITY
-          _buildSectionHeader('Appearance & Accessibility'),
+          const AppSectionLabel('Appearance & Accessibility'),
           _buildCard([
             SwitchListTile(
               title: const Text('Dark Mode Appearance', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('High-contrast midnight safety theme', style: TextStyle(fontSize: 12)),
+              subtitle: const Text('High-contrast obsidian plum safety theme', style: TextStyle(fontSize: 12)),
               value: isDark,
-              activeThumbColor: AppColors.brandCrimson,
-              secondary: const Icon(Icons.dark_mode_outlined, color: Colors.indigoAccent),
+              secondary: const MonochromeIconBox(icon: Icons.dark_mode_outlined),
               onChanged: (val) => ref.read(themeProvider.notifier).toggleTheme(),
             ),
             const Divider(height: 1),
@@ -544,8 +526,7 @@ class SettingsScreen extends ConsumerWidget {
               title: const Text('Ultra High-Contrast Mode', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Maximizes borders and text readability under glare', style: TextStyle(fontSize: 12)),
               value: settings.highContrast,
-              activeThumbColor: AppColors.brandCrimson,
-              secondary: const Icon(Icons.contrast, color: Colors.amber),
+              secondary: const MonochromeIconBox(icon: Icons.contrast),
               onChanged: (v) => settingsNotifier.setHighContrast(v),
             ),
             const Divider(height: 1),
@@ -560,7 +541,7 @@ class SettingsScreen extends ConsumerWidget {
                         const Text('Emergency Font Sizing', style: TextStyle(fontWeight: FontWeight.w600)),
                         Text(
                           'Scale typography for readability',
-                          style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                          style: TextStyle(fontSize: 12, color: context.mutedInk),
                         ),
                       ],
                     ),
@@ -568,7 +549,7 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(width: 8),
                   DropdownButton<double>(
                     value: [1.0, 1.15, 1.30].contains(settings.fontScale) ? settings.fontScale : 1.0,
-                    dropdownColor: theme.cardTheme.color,
+                    dropdownColor: context.surfaceCard,
                     items: const [
                       DropdownMenuItem(value: 1.0, child: Text('1.0x Default')),
                       DropdownMenuItem(value: 1.15, child: Text('1.15x Med')),
@@ -586,12 +567,12 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
 
           // 5. CONNECTIVITY & AI ASSISTANT
-          _buildSectionHeader('Connectivity & AI Engine'),
+          const AppSectionLabel('Connectivity & AI Engine'),
           _buildCard([
             ListTile(
               title: const Text('REST API Server URL', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(settings.serverUrl, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-              leading: const Icon(Icons.cloud_outlined, color: Colors.lightBlue),
+              leading: const MonochromeIconBox(icon: Icons.cloud_outlined),
               trailing: const Icon(Icons.edit, size: 18),
               onTap: () => _editServerUrl(context, ref, settings.serverUrl),
             ),
@@ -604,7 +585,7 @@ class SettingsScreen extends ConsumerWidget {
                     : 'Not configured (using built-in offline legal/safety engine)',
                 style: const TextStyle(fontSize: 12),
               ),
-              leading: const Icon(Icons.auto_awesome, color: Colors.amber),
+              leading: const MonochromeIconBox(icon: Icons.auto_awesome),
               trailing: const Icon(Icons.edit, size: 18),
               onTap: () => _editGeminiApiKey(context, ref, settings.geminiApiKey),
             ),
@@ -613,12 +594,12 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
 
           // 6. DATA & STORAGE
-          _buildSectionHeader('Storage & Cache'),
+          const AppSectionLabel('Storage & Cache'),
           _buildCard([
             ListTile(
               title: const Text('Clear Temporary Cache', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Clear historical GPS journey breadcrumbs', style: TextStyle(fontSize: 12)),
-              leading: const Icon(Icons.cleaning_services_outlined, color: Colors.deepOrangeAccent),
+              leading: const MonochromeIconBox(icon: Icons.cleaning_services_outlined),
               trailing: const Icon(Icons.chevron_right, size: 20),
               onTap: () => _clearCache(context),
             ),
@@ -627,18 +608,18 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
 
           // 7. ABOUT & LEGAL
-          _buildSectionHeader('About & Legal Disclosures'),
+          const AppSectionLabel('About & Legal Disclosures'),
           _buildCard([
             const ListTile(
               title: Text('Version & Build'),
               subtitle: Text('1.0.0+1 (Production Release)'),
-              leading: Icon(Icons.verified_outlined, color: Colors.teal),
+              leading: MonochromeIconBox(icon: Icons.verified_outlined),
             ),
             const Divider(height: 1),
             ListTile(
               title: const Text('Privacy Policy'),
               subtitle: const Text('Read zero-tracking data disclosure', style: TextStyle(fontSize: 12)),
-              leading: const Icon(Icons.privacy_tip_outlined, color: Colors.green),
+              leading: const MonochromeIconBox(icon: Icons.privacy_tip_outlined),
               trailing: const Icon(Icons.chevron_right, size: 20),
               onTap: () => _showPrivacyPolicy(context),
             ),
@@ -646,7 +627,7 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               title: const Text('Terms of Safety Service'),
               subtitle: const Text('Crisis dispatch usage & legal terms', style: TextStyle(fontSize: 12)),
-              leading: const Icon(Icons.description_outlined, color: Colors.cyan),
+              leading: const MonochromeIconBox(icon: Icons.description_outlined),
               trailing: const Icon(Icons.chevron_right, size: 20),
               onTap: () => _showTermsOfService(context),
             ),
@@ -663,8 +644,8 @@ class SettingsScreen extends ConsumerWidget {
             icon: const Icon(Icons.logout),
             label: const Text('Logout / Switch Safety Account'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.withValues(alpha: 0.14),
-              foregroundColor: Colors.redAccent,
+              backgroundColor: AppColors.emergencyRed.withValues(alpha: 0.14),
+              foregroundColor: AppColors.emergencyRed,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -673,21 +654,6 @@ class SettingsScreen extends ConsumerWidget {
 
           const SizedBox(height: AppSpacing.xl),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm, left: AppSpacing.xs),
-      child: Text(
-        title.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.brandCrimson,
-          fontWeight: FontWeight.w800,
-          fontSize: 12,
-          letterSpacing: 1.1,
-        ),
       ),
     );
   }

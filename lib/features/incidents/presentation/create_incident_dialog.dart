@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:nirbhaya/app/theme.dart';
+import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/features/location/providers/location_provider.dart';
 import 'package:nirbhaya/features/incidents/providers/incidents_provider.dart';
 import 'package:nirbhaya/features/uploads/providers/uploads_provider.dart';
@@ -92,7 +93,7 @@ class _CreateIncidentDialogState extends ConsumerState<CreateIncidentDialog> {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            backgroundColor: Color(0xFF059669),
+            backgroundColor: AppColors.safeGreen,
             content: Text('Incident logged & synced to safety network'),
           ),
         );
@@ -117,8 +118,9 @@ class _CreateIncidentDialogState extends ConsumerState<CreateIncidentDialog> {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? const Color(0xFF1E1E2C),
+        color: context.surfaceCard,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: context.hairlineBorder)),
       ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 16,
