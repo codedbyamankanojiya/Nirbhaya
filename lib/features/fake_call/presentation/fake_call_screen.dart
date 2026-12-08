@@ -44,15 +44,15 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF09090B),
+        backgroundColor: AppColors.darkBackground,
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFF18181B),
-                Color(0xFF09090B),
+                AppColors.darkCardElevated,
+                AppColors.darkBackground,
               ],
             ),
           ),
@@ -72,7 +72,7 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
                           shape: BoxShape.circle,
                           color: AppColors.brandCrimson.withValues(alpha: 0.2),
                           border: Border.all(
-                            color: AppColors.brandCrimson.withValues(alpha: 0.6),
+                            color: AppColors.brandRose.withValues(alpha: 0.65),
                             width: 2.5,
                           ),
                         ),
@@ -82,7 +82,7 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
                                 ? state.callerName[0].toUpperCase()
                                 : '?',
                             style: context.textTheme.displayMedium?.copyWith(
-                              color: AppColors.brandRoseSoft,
+                              color: AppColors.brandBlush,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -112,7 +112,7 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
                                 ? 'Incoming voice call...'
                                 : 'Ringing in ${state.delaySeconds}s...'),
                         style: context.textTheme.titleMedium?.copyWith(
-                          color: state.isInCall ? Colors.greenAccent : Colors.white70,
+                          color: state.isInCall ? AppColors.safeGreen : Colors.white70,
                         ),
                       ),
                     ],
@@ -147,7 +147,7 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
               notifier.endCall();
               _safePop();
             },
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.emergencyRed,
             elevation: 0,
             child: const Icon(Icons.close, color: Colors.white, size: 36),
           ),
@@ -169,7 +169,7 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
                 notifier.declineCall();
                 _safePop();
               },
-              backgroundColor: Colors.red,
+              backgroundColor: AppColors.emergencyRed,
               elevation: 0,
               child: const Icon(Icons.call_end, color: Colors.white, size: 36),
             ),
@@ -185,7 +185,7 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
               onPressed: () {
                 notifier.acceptCall();
               },
-              backgroundColor: Colors.green,
+              backgroundColor: AppColors.safeGreen,
               elevation: 0,
               child: const Icon(Icons.call, color: Colors.white, size: 36),
             ),
@@ -230,7 +230,7 @@ class _FakeCallScreenState extends ConsumerState<FakeCallScreen> {
             notifier.endCall();
             _safePop();
           },
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.emergencyRed,
           elevation: 0,
           child: const Icon(Icons.call_end, color: Colors.white, size: 36),
         ),

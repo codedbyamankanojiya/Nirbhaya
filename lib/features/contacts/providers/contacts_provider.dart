@@ -13,6 +13,8 @@ final contactsRepositoryProvider = Provider<ContactsRepository>((ref) {
 });
 
 final contactsProvider = StateNotifierProvider<ContactsNotifier, AsyncValue<List<EmergencyContact>>>((ref) {
+  // Automatically re-hydrate emergency contacts whenever signed-in user changes
+  ref.watch(authProvider.select((s) => s.user?.id));
   return ContactsNotifier(ref.watch(contactsRepositoryProvider));
 });
 

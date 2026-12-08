@@ -114,6 +114,16 @@ class _FakeCallSetupDialogState extends ConsumerState<FakeCallSetupDialog> {
                 return ChoiceChip(
                   label: Text(entry.value),
                   selected: isSelected,
+                  selectedColor: AppColors.brandCrimson,
+                  checkmarkColor: Colors.white,
+                  backgroundColor: context.surfaceElevated,
+                  side: BorderSide(
+                    color: isSelected ? AppColors.brandCrimson : context.hairlineBorder,
+                  ),
+                  labelStyle: TextStyle(
+                    color: isSelected ? Colors.white : context.ink,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                   onSelected: (selected) {
                     if (selected) {
                       setState(() {

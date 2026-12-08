@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../domain/contact_model.dart';
 import '../providers/contacts_provider.dart';
 import '../../../shared/extensions/context_extensions.dart';
+import '../../../shared/widgets/nirbhaya_ui.dart';
 import '../../../app/theme.dart';
 
 class AddContactDialog extends ConsumerStatefulWidget {
@@ -103,10 +104,7 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
             ),
             const SizedBox(height: 16),
             ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFE11D48),
-                child: Icon(Icons.local_police, color: Colors.white),
-              ),
+              leading: const MonochromeIconBox(icon: Icons.local_police_outlined),
               title: const Text('National Emergency (ERSS)', style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: const Text('112 - Police, Fire & Medical'),
               onTap: () {
@@ -118,10 +116,7 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
             ),
             const Divider(height: 1),
             ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFF7C3AED),
-                child: Icon(Icons.support_agent, color: Colors.white),
-              ),
+              leading: const MonochromeIconBox(icon: Icons.support_agent_outlined),
               title: const Text('Women Helpline (All India)', style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: const Text('1091 - 24/7 Safety Dispatch'),
               onTap: () {
@@ -133,10 +128,7 @@ class _AddContactDialogState extends ConsumerState<AddContactDialog> {
             ),
             const Divider(height: 1),
             ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFF059669),
-                child: Icon(Icons.local_hospital, color: Colors.white),
-              ),
+              leading: const MonochromeIconBox(icon: Icons.local_hospital_outlined),
               title: const Text('National Ambulance Service', style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: const Text('102 / 108 - Trauma Care'),
               onTap: () {

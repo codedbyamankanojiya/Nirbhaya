@@ -4,6 +4,7 @@ import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/features/dashboard/providers/dashboard_provider.dart';
 import 'package:nirbhaya/features/dashboard/domain/dashboard_model.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
+import 'package:nirbhaya/shared/widgets/nirbhaya_ui.dart';
 
 class DashboardStatsWidget extends ConsumerWidget {
   const DashboardStatsWidget({super.key});
@@ -25,7 +26,6 @@ class DashboardStatsWidget extends ConsumerWidget {
         Expanded(
           child: _StatCard(
             icon: Icons.security_rounded,
-            iconColor: Colors.redAccent,
             count: stats.sosCount,
             label: 'SOS Alerts',
           ),
@@ -34,7 +34,6 @@ class DashboardStatsWidget extends ConsumerWidget {
         Expanded(
           child: _StatCard(
             icon: Icons.assignment_late_rounded,
-            iconColor: Colors.orangeAccent,
             count: stats.incidentsCount,
             label: 'Incidents',
           ),
@@ -43,7 +42,6 @@ class DashboardStatsWidget extends ConsumerWidget {
         Expanded(
           child: _StatCard(
             icon: Icons.people_alt_rounded,
-            iconColor: Colors.blueAccent,
             count: stats.contactsCount,
             label: 'Guardians',
           ),
@@ -53,7 +51,6 @@ class DashboardStatsWidget extends ConsumerWidget {
   }
 
   Widget _buildLoadingShimmer(BuildContext context) {
-    final cardColor = Theme.of(context).cardTheme.color ?? AppColors.darkCard;
     return Row(
       children: List.generate(
         3,
@@ -61,10 +58,11 @@ class DashboardStatsWidget extends ConsumerWidget {
           child: Padding(
             padding: EdgeInsets.only(left: index == 0 ? 0 : 10),
             child: Container(
-              height: 92,
+              height: 98,
               decoration: BoxDecoration(
-                color: cardColor,
+                color: context.surfaceCard,
                 borderRadius: AppRadius.baseRadius,
+                border: Border.all(color: context.hairlineBorder),
               ),
               child: const Center(
                 child: CircularProgressIndicator(strokeWidth: 2),
@@ -83,7 +81,7 @@ class DashboardStatsWidget extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent),
+            const Icon(Icons.error_outline, color: AppColors.emergencyRed),
             const SizedBox(height: 8),
             Text(
               'Failed to load stats',
@@ -102,20 +100,17 @@ class DashboardStatsWidget extends ConsumerWidget {
 
 class _StatCard extends StatelessWidget {
   final IconData icon;
-  final Color iconColor;
   final int count;
   final String label;
 
   const _StatCard({
     required this.icon,
-    required this.iconColor,
     required this.count,
     required this.label,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -123,13 +118,17 @@ class _StatCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: iconColor, size: 24),
-            const SizedBox(height: 6),
+            MonochromeIconBox(
+              icon: icon,
+              boxSize: 34,
+              size: 17,
+            ),
+            const SizedBox(height: 8),
             Text(
               count.toString(),
               style: context.textTheme.titleLarge?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
+                color: context.ink,
+                fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 2),
@@ -138,7 +137,7 @@ class _StatCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: context.mutedInk,
               ),
               textAlign: TextAlign.center,
             ),

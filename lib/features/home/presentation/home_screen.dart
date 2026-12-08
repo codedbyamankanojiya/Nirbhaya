@@ -4,12 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/shared/widgets/app_header.dart';
+import 'package:nirbhaya/shared/widgets/nirbhaya_ui.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/features/auth/providers/auth_providers.dart';
 import 'package:nirbhaya/features/settings/providers/settings_provider.dart';
 import 'package:nirbhaya/features/sos/providers/sos_provider.dart';
-import 'package:nirbhaya/features/sos/domain/sos_state.dart';
-import 'package:nirbhaya/features/sos/presentation/sos_countdown_overlay.dart';
 import 'package:nirbhaya/features/dashboard/presentation/dashboard_stats_widget.dart';
 import 'package:nirbhaya/features/uploads/presentation/evidence_capture_dialog.dart';
 import 'package:nirbhaya/features/fake_call/presentation/fake_call_setup_dialog.dart';
@@ -102,11 +101,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
-    final sosState = ref.watch(sosProvider);
     final settings = ref.watch(safetySettingsProvider);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = context.isDark;
 
     final userName = (authState.user?.profile?.name.isNotEmpty == true)
         ? authState.user!.profile!.name
@@ -115,21 +111,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             : 'Protector');
     final isAuthenticated = authState.status == AuthStatus.authenticated;
 
-    // Navigate only once when SOS transitions into active
-    ref.listen<SosState>(sosProvider, (prev, next) {
-      if (prev?.status != SosStatus.active && next.status == SosStatus.active) {
-        context.push('/sos-active');
-      }
-    });
-
     return Scaffold(
       appBar: AppHeader(title: '${_getGreeting()}, $userName'),
       body: Stack(
         children: [
-          // Subtle Top Radial Ambient Glow
+          // Subtle Top Radial Ambient Glow matching Nirbhaya Emblem
           if (isDark)
             Positioned(
-              top: -80,
+              top: -90,
               left: 0,
               right: 0,
               child: IgnorePointer(
@@ -140,7 +129,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       center: Alignment.topCenter,
                       radius: 0.9,
                       colors: [
-                        AppColors.brandCrimson.withValues(alpha: 0.16),
+                        AppColors.brandRose.withValues(alpha: 0.14),
+                        AppColors.brandViolet.withValues(alpha: 0.05),
                         Colors.transparent,
                       ],
                     ),
@@ -164,23 +154,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   // Account Sync Banner or Dashboard Stats
                   if (!isAuthenticated)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                        borderRadius: BorderRadius.circular(16),
+                        color: context.surfaceCard,
+                        borderRadius: AppRadius.baseRadius,
                         border: Border.all(
-                          color: Colors.amber.withValues(alpha: 0.35),
+                          color: AppColors.brandRose.withValues(alpha: 0.25),
                         ),
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.amber.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.shield_moon_outlined, color: Colors.amber, size: 20),
+                          const MonochromeIconBox(
+                            icon: Icons.shield_moon_outlined,
+                            boxSize: 40,
+                            size: 20,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -190,17 +177,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 Text(
                                   'Offline Guest Shield Active',
                                   style: TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 13.5,
-                                    color: colorScheme.onSurface,
+                                    color: context.ink,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Sign in to sync contacts & SOS logs to Firebase.',
+                                  'Sign in to sync contacts & SOS logs securely.',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color: colorScheme.onSurfaceVariant,
+                                    color: context.mutedInk,
                                   ),
                                 ),
                               ],
@@ -210,7 +197,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             onPressed: () => context.push('/login'),
                             child: const Text(
                               'Sign In',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.brandRose,
+                              ),
                             ),
                           ),
                         ],
@@ -229,14 +219,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(
-                          color: settings.stealthMode
-                              ? Colors.purple.withValues(alpha: 0.15)
-                              : AppColors.brandCrimson.withValues(alpha: 0.12),
+                          color: context.surfaceCard,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
                             color: settings.stealthMode
-                                ? Colors.purpleAccent.withValues(alpha: 0.45)
-                                : AppColors.brandCrimson.withValues(alpha: 0.35),
+                                ? AppColors.brandViolet.withValues(alpha: 0.45)
+                                : AppColors.brandRose.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Row(
@@ -248,8 +236,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   : Icons.sensors,
                               size: 15,
                               color: settings.stealthMode
-                                  ? Colors.purpleAccent
-                                  : AppColors.brandCrimson,
+                                  ? AppColors.brandViolet
+                                  : AppColors.brandRose,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -259,14 +247,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: colorScheme.onSurface,
+                                color: context.ink,
                               ),
                             ),
                             const SizedBox(width: 4),
                             Icon(
                               Icons.tune,
                               size: 13,
-                              color: colorScheme.onSurfaceVariant,
+                              color: context.mutedInk,
                             ),
                           ],
                         ),
@@ -276,7 +264,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
                   const SizedBox(height: AppSpacing.lg),
 
-                  // Hero Pulsing SOS Trigger
+                  // Hero Pulsing SOS Trigger (sole emergency crimson hero element)
                   Center(
                     child: GestureDetector(
                       onTap: _triggerSos,
@@ -289,7 +277,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
-                                // Outer pulsing aura
                                 Transform.scale(
                                   scale: _scaleAnimation.value,
                                   child: Container(
@@ -297,41 +284,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     height: 210,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: AppColors.brandCrimson.withValues(alpha: 0.14),
+                                      color: AppColors.emergencyRed.withValues(alpha: 0.12),
                                       border: Border.all(
-                                        color: AppColors.brandCrimson.withValues(alpha: 0.25),
+                                        color: AppColors.emergencyRed.withValues(alpha: 0.28),
                                         width: 1.5,
                                       ),
                                     ),
                                   ),
                                 ),
-                                // Middle ring
                                 Container(
                                   width: 184,
                                   height: 184,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: AppColors.brandCrimson.withValues(alpha: 0.22),
+                                    color: AppColors.emergencyRed.withValues(alpha: 0.2),
                                   ),
                                 ),
-                                // Core SOS Button
                                 Container(
                                   width: 156,
                                   height: 156,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     gradient: const LinearGradient(
-                                      colors: [Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF9F1239)],
+                                      colors: [
+                                        AppColors.brandCrimson,
+                                        AppColors.emergencyRed,
+                                        Color(0xFF991B1B),
+                                      ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                     ),
                                     border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.35),
+                                      color: AppColors.brandBlush.withValues(alpha: 0.45),
                                       width: 2.5,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppColors.brandCrimson.withValues(alpha: 0.55),
+                                        color: AppColors.emergencyRed.withValues(alpha: 0.5),
                                         blurRadius: 28,
                                         spreadRadius: 4,
                                         offset: const Offset(0, 6),
@@ -384,7 +373,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     'Triggers loud siren alarm, strobe light, GPS location broadcast & direct guardian alerts.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
+                      color: context.mutedInk,
                       fontSize: 12.5,
                       height: 1.4,
                     ),
@@ -393,15 +382,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   const SizedBox(height: AppSpacing.xl),
 
                   // Instant De-Escalation & Evidence Tools
-                  Text(
-                    'De-Escalation & Covert Tools',
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const AppSectionLabel('De-Escalation & Covert Tools'),
 
                   Row(
                     children: [
@@ -410,7 +391,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           icon: Icons.phone_callback_rounded,
                           label: 'Fake Call',
                           subtitle: 'Escape safely',
-                          accentColor: const Color(0xFF10B981),
                           onTap: () => showModalBottomSheet(
                             context: context,
                             isScrollControlled: true,
@@ -427,7 +407,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           icon: Icons.mic_none_rounded,
                           label: 'Evidence',
                           subtitle: 'Audio & photo',
-                          accentColor: const Color(0xFFF59E0B),
                           onTap: () => showDialog(
                             context: context,
                             builder: (_) => const EvidenceCaptureDialog(),
@@ -440,7 +419,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           icon: Icons.gavel_rounded,
                           label: 'Helplines',
                           subtitle: '112 & Rights',
-                          accentColor: const Color(0xFF3B82F6),
                           onTap: () => context.go('/resources'),
                         ),
                       ),
@@ -449,52 +427,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
                   const SizedBox(height: AppSpacing.lg),
 
-                  // Quick Management Section
-                  Text(
-                    'Safety Network Management',
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
+                  // Quick Management Section (Intrinsic rows so scaled fonts never clip)
+                  const AppSectionLabel('Safety Network Management'),
 
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 2.35,
+                  Row(
                     children: [
-                      _QuickManageTile(
-                        icon: Icons.people_alt_outlined,
-                        label: 'Guardians',
-                        subtitle: 'Trusted contacts',
-                        color: const Color(0xFF60A5FA),
-                        onTap: () => context.push('/contacts'),
+                      Expanded(
+                        child: _QuickManageTile(
+                          icon: Icons.people_alt_outlined,
+                          label: 'Guardians',
+                          subtitle: 'Trusted contacts',
+                          onTap: () => context.push('/contacts'),
+                        ),
                       ),
-                      _QuickManageTile(
-                        icon: Icons.report_gmailerrorred_outlined,
-                        label: 'Incidents',
-                        subtitle: 'Report & history',
-                        color: const Color(0xFFFB923C),
-                        onTap: () => context.push('/incidents'),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _QuickManageTile(
+                          icon: Icons.report_gmailerrorred_outlined,
+                          label: 'Incidents',
+                          subtitle: 'Report & history',
+                          onTap: () => context.push('/incidents'),
+                        ),
                       ),
-                      _QuickManageTile(
-                        icon: Icons.badge_outlined,
-                        label: 'Medical Card',
-                        subtitle: 'ID & blood group',
-                        color: const Color(0xFFF472B6),
-                        onTap: () => context.push('/profile'),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _QuickManageTile(
+                          icon: Icons.badge_outlined,
+                          label: 'Medical Card',
+                          subtitle: 'ID & blood group',
+                          onTap: () => context.push('/profile'),
+                        ),
                       ),
-                      _QuickManageTile(
-                        icon: Icons.settings_outlined,
-                        label: 'Preferences',
-                        subtitle: 'PIN, sound & map',
-                        color: const Color(0xFFA78BFA),
-                        onTap: () => context.push('/settings'),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _QuickManageTile(
+                          icon: Icons.settings_outlined,
+                          label: 'Preferences',
+                          subtitle: 'PIN, sound & map',
+                          onTap: () => context.push('/settings'),
+                        ),
                       ),
                     ],
                   ),
@@ -502,11 +477,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
             ),
           ),
-
-          // Reactive Full-Screen SOS Countdown Overlay
-          if (sosState.status == SosStatus.countdown ||
-              sosState.status == SosStatus.activating)
-            const SosCountdownOverlay(),
         ],
       ),
     );
@@ -517,22 +487,17 @@ class _CovertToolCard extends StatelessWidget {
   final IconData icon;
   final String label;
   final String subtitle;
-  final Color accentColor;
   final VoidCallback onTap;
 
   const _CovertToolCard({
     required this.icon,
     required this.label,
     required this.subtitle,
-    required this.accentColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     return Card(
       margin: EdgeInsets.zero,
       child: InkWell(
@@ -543,23 +508,20 @@ class _CovertToolCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: isDark ? 0.18 : 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 22, color: accentColor),
+              MonochromeIconBox(
+                icon: icon,
+                boxSize: 40,
+                size: 20,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                  color: context.ink,
                 ),
               ),
               const SizedBox(height: 2),
@@ -569,7 +531,7 @@ class _CovertToolCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 10.5,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: context.mutedInk,
                 ),
               ),
             ],
@@ -584,38 +546,30 @@ class _QuickManageTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String subtitle;
-  final Color color;
   final VoidCallback onTap;
 
   const _QuickManageTile({
     required this.icon,
     required this.label,
     required this.subtitle,
-    required this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     return Card(
       margin: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.baseRadius,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: isDark ? 0.16 : 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 20, color: color),
+              MonochromeIconBox(
+                icon: icon,
+                boxSize: 38,
+                size: 19,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -629,8 +583,8 @@ class _QuickManageTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                        color: context.ink,
                       ),
                     ),
                     Text(
@@ -639,7 +593,7 @@ class _QuickManageTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 10.5,
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: context.mutedInk,
                       ),
                     ),
                   ],

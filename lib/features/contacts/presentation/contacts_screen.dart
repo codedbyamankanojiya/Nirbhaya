@@ -68,7 +68,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.redAccent,
+                  backgroundColor: AppColors.emergencyRed,
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Remove'),
@@ -220,7 +220,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                             padding: const EdgeInsets.only(right: AppSpacing.lg),
                             margin: const EdgeInsets.only(bottom: AppSpacing.md),
                             decoration: BoxDecoration(
-                              color: Colors.red.shade900,
+                              color: AppColors.emergencyRed,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: const Icon(Icons.delete_outline, color: Colors.white),
@@ -335,9 +335,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                                 ),
                                               ),
                                               const SizedBox(width: 6),
-                                              const Icon(Icons.cloud_done_outlined, size: 12, color: Colors.green),
+                                              Icon(Icons.cloud_done_outlined, size: 12, color: context.mutedInk),
                                               const SizedBox(width: 3),
-                                              const Text('Synced', style: TextStyle(color: Colors.green, fontSize: 10)),
+                                              Text('Synced', style: TextStyle(color: context.mutedInk, fontSize: 10)),
                                             ],
                                           ),
                                         ],
@@ -345,12 +345,12 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                     ),
 
                                     IconButton(
-                                      icon: const Icon(Icons.message_outlined, color: Colors.amber, size: 22),
+                                      icon: Icon(Icons.message_outlined, color: context.mutedInk, size: 22),
                                       tooltip: 'Send SMS',
                                       onPressed: () => _sendSms(contact.phone),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.phone, color: Colors.green, size: 22),
+                                      icon: const Icon(Icons.phone, color: AppColors.brandCrimson, size: 22),
                                       tooltip: 'Direct Call',
                                       onPressed: () => _makePhoneCall(contact.phone),
                                     ),
