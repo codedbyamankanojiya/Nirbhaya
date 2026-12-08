@@ -45,7 +45,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            backgroundColor: Color(0xFF059669),
+            backgroundColor: AppColors.safeGreen,
             behavior: SnackBarBehavior.floating,
             content: Text('Password reset link sent! Check your inbox and spam folder.'),
           ),
@@ -55,7 +55,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             'Could not send password reset email. Verify the email address.';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.emergencyRed,
             behavior: SnackBarBehavior.floating,
             content: Text(error),
           ),
@@ -66,115 +66,116 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0F0E17),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/login');
-            }
-          },
+    return Theme(
+      data: AppTheme.darkTheme,
+      child: Scaffold(
+        backgroundColor: AppColors.darkBackground,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.darkForeground),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/login');
+              }
+            },
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Glowing Security Lock Icon
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                      colors: [Color(0xFFE11D48), Color(0xFF4C1D95)],
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Glowing Security Lock Icon aligned with Emblem Gradient
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: AppColors.brandGradient,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.brandRose.withValues(alpha: 0.35),
+                          blurRadius: 30,
+                          spreadRadius: 4,
+                        ),
+                      ],
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE11D48).withValues(alpha: 0.35),
-                        blurRadius: 30,
-                        spreadRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    _emailSent ? Icons.mark_email_read_outlined : Icons.lock_reset,
-                    size: 48,
-                    color: Colors.white,
-                  ),
-                )
-                    .animate()
-                    .fadeIn(duration: 500.ms)
-                    .scale(
-                      begin: const Offset(0.8, 0.8),
-                      end: const Offset(1, 1),
-                      curve: Curves.easeOutBack,
+                    child: Icon(
+                      _emailSent ? Icons.mark_email_read_outlined : Icons.lock_reset,
+                      size: 48,
+                      color: Colors.white,
                     ),
-
-                const SizedBox(height: AppSpacing.lg),
-
-                Text(
-                  _emailSent ? 'Check Your Inbox' : 'Password Recovery',
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                    color: Colors.white,
-                  ),
-                ).animate().fadeIn(delay: 200.ms),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  _emailSent
-                      ? 'We dispatched a secure password reset link to ${_emailController.text.trim()}. Open the link to set your new password.'
-                      : 'Enter your registered email address to receive a secure Firebase password recovery link.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: Colors.white60, height: 1.4),
-                ).animate().fadeIn(delay: 300.ms),
-
-                const SizedBox(height: AppSpacing.xl),
-
-                // Glassmorphism Container Card
-                Container(
-                  padding: const EdgeInsets.all(24.0),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF181824).withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
+                  )
+                      .animate()
+                      .fadeIn(duration: 500.ms)
+                      .scale(
+                        begin: const Offset(0.85, 0.85),
+                        end: const Offset(1, 1),
+                        curve: Curves.easeOutBack,
                       ),
-                    ],
-                  ),
-                  child: _emailSent ? _buildSentStep() : _buildEmailStep(),
-                )
-                    .animate()
-                    .fadeIn(delay: 350.ms)
-                    .slideY(begin: 0.15, end: 0, curve: Curves.easeOutCubic),
 
-                const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.lg),
 
-                TextButton.icon(
-                  onPressed: () => context.go('/login'),
-                  icon: const Icon(Icons.arrow_back, size: 16, color: Color(0xFFFDA4AF)),
-                  label: const Text(
-                    'Return to Login',
-                    style: TextStyle(color: Color(0xFFFDA4AF), fontWeight: FontWeight.w600),
+                  Text(
+                    _emailSent ? 'Check Your Inbox' : 'Password Recovery',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                      color: AppColors.darkForeground,
+                    ),
+                  ).animate().fadeIn(delay: 200.ms),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    _emailSent
+                        ? 'We dispatched a secure password reset link to ${_emailController.text.trim()}. Open the link to set your new password.'
+                        : 'Enter your registered email address to receive a secure Firebase password recovery link.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13, color: AppColors.darkMutedForeground, height: 1.4),
+                  ).animate().fadeIn(delay: 300.ms),
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Obsidian Plum Container Card
+                  Container(
+                    padding: const EdgeInsets.all(24.0),
+                    decoration: BoxDecoration(
+                      color: AppColors.darkCard,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: AppColors.darkBorder),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.4),
+                          blurRadius: 24,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: _emailSent ? _buildSentStep() : _buildEmailStep(),
+                  )
+                      .animate()
+                      .fadeIn(delay: 350.ms)
+                      .slideY(begin: 0.15, end: 0, curve: Curves.easeOutCubic),
+
+                  const SizedBox(height: AppSpacing.lg),
+
+                  TextButton.icon(
+                    onPressed: () => context.go('/login'),
+                    icon: const Icon(Icons.arrow_back, size: 16, color: AppColors.brandBlush),
+                    label: const Text(
+                      'Return to Login',
+                      style: TextStyle(color: AppColors.brandBlush, fontWeight: FontWeight.w600),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -191,13 +192,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
+            style: const TextStyle(color: AppColors.darkForeground),
+            decoration: const InputDecoration(
               labelText: 'Account Email',
-              prefixIcon: const Icon(Icons.email_outlined, color: Colors.white70),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.05),
+              prefixIcon: Icon(Icons.email_outlined, color: AppColors.darkMutedForeground),
+              fillColor: AppColors.darkBackground,
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) return 'Email is required';
@@ -211,7 +210,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ElevatedButton(
             onPressed: _isLoading ? null : _handleSendResetLink,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE11D48),
+              backgroundColor: AppColors.brandCrimson,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -240,7 +239,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         ElevatedButton(
           onPressed: () => context.go('/login'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFE11D48),
+            backgroundColor: AppColors.brandCrimson,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -255,7 +254,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           onPressed: _isLoading ? null : () => setState(() => _emailSent = false),
           child: const Text(
             'Send Again / Use Another Email',
-            style: TextStyle(color: Colors.white70),
+            style: TextStyle(color: AppColors.darkMutedForeground),
           ),
         ),
       ],

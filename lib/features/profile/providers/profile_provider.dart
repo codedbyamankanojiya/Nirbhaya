@@ -123,5 +123,7 @@ class ProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
 }
 
 final profileProvider = StateNotifierProvider<ProfileNotifier, AsyncValue<ProfileModel?>>((ref) {
+  // Automatically re-hydrate profile whenever signed-in account changes
+  ref.watch(authProvider.select((s) => s.user?.id));
   return ProfileNotifier(ref.watch(profileRepositoryProvider));
 });

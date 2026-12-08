@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/features/auth/providers/auth_providers.dart';
+import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 
 class AuthModal extends ConsumerStatefulWidget {
   const AuthModal({super.key});
@@ -23,6 +25,9 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(authProvider.notifier).clearError();
+    });
   }
 
   @override
@@ -57,7 +62,7 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
   void _handleAuthResult() {
     final state = ref.read(authProvider);
     if (state.error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.error!)));
+      context.showSnackBar(state.error!, isError: true);
     } else if (state.status == AuthStatus.authenticated) {
       Navigator.of(context).pop();
     }
@@ -68,9 +73,9 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
     final authState = ref.watch(authProvider);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF1E1E2C),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: context.surfaceCard,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -81,9 +86,9 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
           children: [
             TabBar(
               controller: _tabController,
-              indicatorColor: const Color(0xFF9D84F5),
-              labelColor: const Color(0xFF9D84F5),
-              unselectedLabelColor: Colors.white54,
+              indicatorColor: AppColors.brandCrimson,
+              labelColor: AppColors.brandCrimson,
+              unselectedLabelColor: context.mutedInk,
               tabs: const [
                 Tab(text: 'Login'),
                 Tab(text: 'Register'),
@@ -94,7 +99,6 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  // Login Tab
                   Padding(
                     padding: const EdgeInsets.all(24.0),
                     child: Form(
@@ -107,12 +111,11 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
                           const SizedBox(height: 16),
                           _buildPasswordField(),
                           const SizedBox(height: 24),
-                          _buildSubmitButton('Login', _submitLogin, authState.status),
+                          _buildSubmitButton('Sign In', _submitLogin, authState.status),
                         ],
                       ),
                     ),
                   ),
-                  // Register Tab
                   Padding(
                     padding: const EdgeInsets.all(24.0),
                     child: Form(
@@ -127,22 +130,18 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _confirmPasswordController,
-                            decoration: InputDecoration(
+                            decoration: const InputDecoration(
                               labelText: 'Confirm Password',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                              filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.05),
+                              prefixIcon: Icon(Icons.lock_outline),
                             ),
                             obscureText: true,
-                            style: const TextStyle(color: Colors.white),
                             validator: (value) {
                               if (value != _passwordController.text) return 'Passwords do not match';
                               return null;
                             },
                           ),
                           const SizedBox(height: 24),
-                          _buildSubmitButton('Register', _submitRegister, authState.status),
+                          _buildSubmitButton('Create Account', _submitRegister, authState.status),
                         ],
                       ),
                     ),
@@ -159,15 +158,13 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
   Widget _buildEmailField() {
     return TextFormField(
       controller: _emailController,
-      decoration: InputDecoration(
-        labelText: 'Email',
-        prefixIcon: const Icon(Icons.email_outlined),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.05),
+      decoration: const InputDecoration(
+        labelText: 'Email Address',
+        prefixIcon: Icon(Icons.email_outlined),
       ),
       keyboardType: TextInputType.emailAddress,
-      style: const TextStyle(color: Colors.white),
+      textInputAction: TextInputAction.next,
+      onChanged: (_) => ref.read(authProvider.notifier).clearError(),
       validator: (value) {
         if (value == null || value.isEmpty) return 'Please enter an email';
         if (!value.contains('@')) return 'Please enter a valid email';
@@ -186,12 +183,10 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
           icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
         ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.05),
       ),
       obscureText: _obscurePassword,
-      style: const TextStyle(color: Colors.white),
+      textInputAction: TextInputAction.done,
+      onChanged: (_) => ref.read(authProvider.notifier).clearError(),
       validator: (value) {
         if (value == null || value.isEmpty) return 'Please enter a password';
         if (value.length < 6) return 'Password must be at least 6 characters';
@@ -204,14 +199,17 @@ class _AuthModalState extends ConsumerState<AuthModal> with SingleTickerProvider
     return ElevatedButton(
       onPressed: status == AuthStatus.loading ? null : onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF9D84F5),
+        backgroundColor: AppColors.brandCrimson,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: status == AuthStatus.loading
-          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-          : Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ? const SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            )
+          : Text(text),
     );
   }
 }

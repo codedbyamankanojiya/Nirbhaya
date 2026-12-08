@@ -7,6 +7,8 @@ import 'package:nirbhaya/features/profile/presentation/edit_medical_dialog.dart'
 import 'package:nirbhaya/features/profile/presentation/edit_profile_dialog.dart';
 import 'package:nirbhaya/features/profile/providers/profile_provider.dart';
 import 'package:nirbhaya/shared/widgets/app_header.dart';
+import 'package:nirbhaya/shared/widgets/nirbhaya_ui.dart';
+import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/app/theme.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -79,18 +81,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.14),
+                      color: context.surfaceCard,
                       borderRadius: AppRadius.baseRadius,
-                      border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+                      border: Border.all(color: AppColors.brandRose.withValues(alpha: 0.3)),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.info_outline, color: Colors.amber),
-                        SizedBox(width: AppSpacing.sm),
+                        const MonochromeIconBox(icon: Icons.info_outline),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
-                            'Offline Device Storage: Your safety profile is encrypted locally on this device.',
-                            style: TextStyle(color: Colors.amber, fontSize: 13),
+                            'Offline Device Storage: Your safety profile is stored locally on this device.',
+                            style: TextStyle(color: context.ink, fontSize: 13),
                           ),
                         ),
                       ],
@@ -110,9 +112,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           padding: const EdgeInsets.all(3),
                           decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [Color(0xFFE11D48), Color(0xFFF59E0B)],
-                            ),
+                            gradient: AppColors.brandGradient,
                           ),
                           child: CircleAvatar(
                             radius: 30,
@@ -160,17 +160,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: isAuthenticated
-                                      ? Colors.green.withValues(alpha: 0.18)
-                                      : Colors.amber.withValues(alpha: 0.18),
+                                  color: context.surfaceElevated,
                                   borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: context.hairlineBorder),
                                 ),
                                 child: Text(
                                   isAuthenticated ? 'Cloud Synced' : 'Device Protected',
                                   style: TextStyle(
-                                    color: isAuthenticated ? Colors.green : Colors.amber.shade700,
+                                    color: context.mutedInk,
                                     fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -179,7 +178,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         if (isAuthenticated)
                           IconButton(
-                            icon: const Icon(Icons.logout, color: Colors.redAccent),
+                            icon: const Icon(Icons.logout, color: AppColors.emergencyRed),
                             tooltip: 'Logout',
                             onPressed: () async {
                               await ref.read(authProvider.notifier).logout();
@@ -230,7 +229,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   context,
                   title: 'Medical Emergency Card',
                   icon: Icons.medical_services_outlined,
-                  accentColor: Colors.redAccent,
                   onEdit: () => _openEditMedicalDialog(activeProfile),
                   children: [
                     _buildInfoRow(
@@ -253,7 +251,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   context,
                   title: 'Emergency Identifiers',
                   icon: Icons.shield_outlined,
-                  accentColor: Colors.amber,
                   onEdit: () => _openEditProfileDialog(activeProfile),
                   children: [
                     _buildInfoRow(context, 'Govt ID / Document No.', activeProfile?.govtId ?? 'Not configured'),
@@ -275,7 +272,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   context,
                   title: 'Registered Guardians',
                   icon: Icons.people_outline,
-                  accentColor: Colors.green,
                   onEdit: () => context.push('/contacts'),
                   editText: 'Manage',
                   children: [
@@ -388,7 +384,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     BuildContext context, {
     required String title,
     required IconData icon,
-    Color accentColor = AppColors.brandCrimson,
     VoidCallback? onEdit,
     String editText = 'Edit',
     required List<Widget> children,
@@ -407,8 +402,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Expanded(
                   child: Row(
                     children: [
-                      Icon(icon, size: 20, color: accentColor),
-                      const SizedBox(width: 8),
+                      MonochromeIconBox(
+                        icon: icon,
+                        boxSize: 32,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           title,
@@ -471,14 +470,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: Colors.red.withValues(alpha: 0.16),
+                          color: AppColors.emergencyRed.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.redAccent),
+                          border: Border.all(color: AppColors.emergencyRed.withValues(alpha: 0.7)),
                         ),
                         child: Text(
                           value,
                           style: const TextStyle(
-                            color: Colors.redAccent,
+                            color: AppColors.emergencyRed,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nirbhaya/features/auth/domain/user_model.dart';
 import 'package:nirbhaya/features/profile/data/profile_api.dart';
@@ -45,6 +47,41 @@ class ProfileRepository {
     }
 
     final cached = await getCachedProfile();
+    if (cached != null && cached.userId != 'guest_user') {
+      return cached;
+    }
+
+    // Hydrate from signed-in Firebase / cached user session if present
+    try {
+      String? uid;
+      if (Firebase.apps.isNotEmpty) {
+        uid = fb_auth.FirebaseAuth.instance.currentUser?.uid;
+      }
+      if (uid != null) {
+        final cloudProfile = await _firebaseSyncService.fetchProfile(uid);
+        if (cloudProfile != null) {
+          await _saveCachedProfile(cloudProfile);
+          return cloudProfile;
+        }
+      }
+
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString('cached_user_session');
+      if (userJson != null) {
+        final decoded = jsonDecode(userJson) as Map<String, dynamic>;
+        final user = UserModel.fromJson(decoded);
+        if (user.profile != null) {
+          return user.profile!;
+        }
+        return ProfileModel(
+          id: 'profile_${user.id}',
+          userId: user.id,
+          name: user.email.split('@').first,
+          emergencyEmail: user.email,
+        );
+      }
+    } catch (_) {}
+
     if (cached != null) {
       return cached;
     }

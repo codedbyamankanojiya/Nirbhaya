@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:nirbhaya/app/theme.dart';
 import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 import 'package:nirbhaya/shared/widgets/app_header.dart';
+import 'package:nirbhaya/shared/widgets/nirbhaya_ui.dart';
 
 class ResourcesScreen extends StatefulWidget {
   const ResourcesScreen({super.key});
@@ -105,43 +106,38 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
   }
 
   Widget _buildEmergencyDirectoryTab() {
-    final colorScheme = Theme.of(context).colorScheme;
     final helplines = [
       const _Helpline(
         name: 'National Emergency Response (ERSS)',
         number: '112',
         subtitle: 'All-in-one single emergency number (Police, Fire, Ambulance)',
         category: 'police',
-        icon: Icons.emergency,
+        icon: Icons.emergency_outlined,
         badge: '24/7 Toll-Free',
-        color: Color(0xFFE11D48),
       ),
       const _Helpline(
         name: 'Women Helpline (All India)',
         number: '1091',
         subtitle: 'National level crisis dispatch & distress counseling',
         category: 'women',
-        icon: Icons.support_agent,
+        icon: Icons.support_agent_outlined,
         badge: 'National Women Care',
-        color: Color(0xFF9333EA),
       ),
       const _Helpline(
         name: 'Women in Domestic Distress',
         number: '181',
         subtitle: 'One-stop center support & protection against domestic violence',
         category: 'women',
-        icon: Icons.shield,
+        icon: Icons.shield_outlined,
         badge: 'Govt Supported',
-        color: Color(0xFFC026D3),
       ),
       const _Helpline(
         name: 'National Cyber Crime Reporting',
         number: '1930',
         subtitle: 'Report online stalking, harassment, non-consensual imagery & fraud',
         category: 'cyber',
-        icon: Icons.security,
+        icon: Icons.security_outlined,
         badge: 'Govt Portal: cybercrime.gov.in',
-        color: Color(0xFF2563EB),
         webUrl: 'https://cybercrime.gov.in',
       ),
       const _Helpline(
@@ -149,36 +145,32 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
         number: '100',
         subtitle: 'Immediate local police patrol and PCR vehicle dispatch',
         category: 'police',
-        icon: Icons.local_police,
+        icon: Icons.local_police_outlined,
         badge: 'Local Police',
-        color: Color(0xFF3B82F6),
       ),
       const _Helpline(
         name: 'National Childline',
         number: '1098',
         subtitle: '24-hour emergency care for minors in distress',
         category: 'child',
-        icon: Icons.child_care,
+        icon: Icons.child_care_outlined,
         badge: 'Minor Assistance',
-        color: Color(0xFF059669),
       ),
       const _Helpline(
         name: 'Emergency Medical & Trauma Ambulance',
         number: '102',
         subtitle: 'Direct hospital ambulance & maternal emergency transfer',
         category: 'medical',
-        icon: Icons.local_hospital,
+        icon: Icons.local_hospital_outlined,
         badge: 'Medical Care',
-        color: Color(0xFFDC2626),
       ),
       const _Helpline(
         name: 'National Commission for Women (NCW)',
         number: '7827170170',
         subtitle: 'Dedicated helpline for women facing violence or dowry harassment',
         category: 'women',
-        icon: Icons.gavel,
+        icon: Icons.gavel_outlined,
         badge: 'Statutory Body',
-        color: Color(0xFF7C3AED),
       ),
     ];
 
@@ -218,13 +210,10 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: item.color.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(item.icon, color: item.color, size: 24),
+                          MonochromeIconBox(
+                            icon: item.icon,
+                            boxSize: 42,
+                            size: 21,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -234,26 +223,27 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
                                 Text(
                                   item.name,
                                   style: TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 15,
-                                    color: colorScheme.onSurface,
+                                    color: context.ink,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 4),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: item.color.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(4),
+                                    color: context.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: context.hairlineBorder),
                                   ),
                                   child: Text(
                                     item.badge,
                                     style: TextStyle(
-                                      color: item.color,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                                      color: context.mutedInk,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -262,10 +252,10 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Text(
                         item.subtitle,
-                        style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 12.5),
+                        style: TextStyle(color: context.mutedInk, fontSize: 12.5, height: 1.35),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -274,11 +264,11 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
                             child: ElevatedButton.icon(
                               onPressed: () => _makePhoneCall(item.number),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: item.color,
+                                backgroundColor: AppColors.brandCrimson,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                padding: const EdgeInsets.symmetric(vertical: 11),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                               icon: const Icon(Icons.phone, size: 16),
@@ -295,9 +285,11 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
                               'Emergency! I need immediate assistance at my current location.',
                             ),
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                              foregroundColor: context.ink,
+                              side: BorderSide(color: context.hairlineBorder),
+                              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                             ),
                             icon: const Icon(Icons.sms_outlined, size: 16),
@@ -307,7 +299,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
                             const SizedBox(width: 4),
                             IconButton(
                               onPressed: () => _openWebUrl(item.webUrl!),
-                              icon: const Icon(Icons.open_in_new, color: Colors.blueAccent, size: 20),
+                              icon: Icon(Icons.open_in_new, color: context.mutedInk, size: 20),
                               tooltip: 'Open Official Portal',
                             ),
                           ],
@@ -357,7 +349,6 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
         _buildGuideAccordion(
           title: 'Physical Self-Defense & De-Escalation',
           category: 'Combat Readiness',
-          color: const Color(0xFFE11D48),
           intro:
               'Effective emergency physical defense relies on surprising attackers and creating a momentary window to escape.',
           checklist: [
@@ -372,7 +363,6 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
         _buildGuideAccordion(
           title: 'Legal Rights & Zero FIR Doctrine',
           category: 'Constitutional Protections',
-          color: const Color(0xFF9333EA),
           intro:
               'Under Indian Law, women possess unassailable procedural rights at any police station across the nation.',
           checklist: [
@@ -387,7 +377,6 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
         _buildGuideAccordion(
           title: 'Travel, Cab & Transit Safety Protocol',
           category: 'Transit Checklist',
-          color: const Color(0xFFF59E0B),
           intro:
               'Crucial verification steps when traveling alone via cabs, auto-rickshaws, or unfamiliar routes at night.',
           checklist: [
@@ -402,7 +391,6 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
         _buildGuideAccordion(
           title: 'Digital Safety & Anti-Stalking Protocol',
           category: 'Cyber Protection',
-          color: const Color(0xFF2563EB),
           intro:
               'Protect your digital footprint against location-sharing spyware, cyber stalking, and unauthorized tracking.',
           checklist: [
@@ -416,7 +404,6 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
         _buildGuideAccordion(
           title: 'Domestic Protection Shield (PWDVA 2005)',
           category: 'Domestic Rights',
-          color: const Color(0xFF059669),
           intro:
               'The Protection of Women from Domestic Violence Act provides rapid emergency injunctions and shelter protections.',
           checklist: [
@@ -434,41 +421,46 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
   Widget _buildGuideAccordion({
     required String title,
     required String category,
-    required Color color,
     required String intro,
     required List<String> checklist,
   }) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final labelTint = context.isDark ? AppColors.brandBlush : AppColors.brandCrimson;
 
     return Card(
       margin: EdgeInsets.zero,
       child: Theme(
         data: theme.copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          iconColor: color,
-          collapsedIconColor: colorScheme.onSurfaceVariant,
+          iconColor: labelTint,
+          collapsedIconColor: context.mutedInk,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(4),
+                  color: context.surfaceElevated,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: context.hairlineBorder),
                 ),
                 child: Text(
-                  category,
-                  style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+                  category.toUpperCase(),
+                  style: TextStyle(
+                    color: labelTint,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
                 title,
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: colorScheme.onSurface,
+                  color: context.ink,
                 ),
               ),
             ],
@@ -481,31 +473,25 @@ class _ResourcesScreenState extends State<ResourcesScreen> with SingleTickerProv
                 children: [
                   Text(
                     intro,
-                    style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 13, height: 1.4),
+                    style: TextStyle(color: context.mutedInk, fontSize: 13, height: 1.4),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    'ACTION CHECKLIST:',
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1,
-                    ),
+                  const AppSectionLabel(
+                    'Action Checklist',
+                    padding: EdgeInsets.only(bottom: 4),
                   ),
-                  const SizedBox(height: 6),
                   ...checklist.map((item) {
                     final isChecked = _checkedChecklistItems.contains(item);
                     return CheckboxListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       value: isChecked,
-                      activeColor: color,
+                      activeColor: AppColors.brandCrimson,
                       checkColor: Colors.white,
                       title: Text(
                         item,
                         style: TextStyle(
-                          color: isChecked ? colorScheme.onSurfaceVariant : colorScheme.onSurface,
+                          color: isChecked ? context.mutedInk : context.ink,
                           fontSize: 12.5,
                           decoration: isChecked ? TextDecoration.lineThrough : null,
                         ),
@@ -538,7 +524,6 @@ class _Helpline {
   final String category;
   final IconData icon;
   final String badge;
-  final Color color;
   final String? webUrl;
 
   const _Helpline({
@@ -548,7 +533,6 @@ class _Helpline {
     required this.category,
     required this.icon,
     required this.badge,
-    required this.color,
     this.webUrl,
   });
 }

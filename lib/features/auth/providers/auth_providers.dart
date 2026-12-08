@@ -59,6 +59,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return msg;
   }
 
+  void clearError() {
+    if (state.error != null) {
+      state = state.copyWith(error: null);
+    }
+  }
+
   Future<void> login(String email, String password) async {
     state = state.copyWith(status: AuthStatus.loading);
     try {
@@ -72,14 +78,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> register(String email, String password) async {
     state = state.copyWith(status: AuthStatus.loading);
     try {
-      await repository.register(email, password);
-      // If Firebase Auth registered and auto-signed in, hydrate directly without double login
-      final user = await repository.tryAutoLogin();
-      if (user != null) {
-        state = state.copyWith(status: AuthStatus.authenticated, user: user, error: null);
-      } else {
-        await login(email, password);
-      }
+      final user = await repository.register(email, password);
+      state = state.copyWith(status: AuthStatus.authenticated, user: user, error: null);
     } catch (e) {
       state = state.copyWith(status: AuthStatus.unauthenticated, error: _cleanError(e));
     }

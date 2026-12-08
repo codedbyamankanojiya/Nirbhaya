@@ -127,7 +127,7 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
               onChanged: (v) => setState(() => _selectedBloodGroup = v),
               decoration: const InputDecoration(
                 labelText: 'Blood Group',
-                prefixIcon: Icon(Icons.bloodtype_outlined, color: AppColors.brandCrimson),
+                prefixIcon: Icon(Icons.bloodtype_outlined),
               ),
             ),
             const SizedBox(height: 12),
@@ -135,7 +135,7 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
               controller: _allergiesController,
               decoration: const InputDecoration(
                 labelText: 'Allergies (e.g. Penicillin, Peanuts)',
-                prefixIcon: Icon(Icons.warning_amber_rounded, color: Colors.amber),
+                prefixIcon: Icon(Icons.warning_amber_rounded),
               ),
             ),
             const SizedBox(height: 12),
@@ -143,7 +143,7 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
               controller: _conditionsController,
               decoration: const InputDecoration(
                 labelText: 'Pre-existing Conditions (e.g. Asthma, Diabetes)',
-                prefixIcon: Icon(Icons.favorite_border, color: Colors.redAccent),
+                prefixIcon: Icon(Icons.favorite_border),
               ),
             ),
             const SizedBox(height: 12),
@@ -151,7 +151,7 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
               controller: _physicianController,
               decoration: const InputDecoration(
                 labelText: 'Primary Physician & Hospital Contact',
-                prefixIcon: Icon(Icons.local_hospital_outlined, color: Colors.blueAccent),
+                prefixIcon: Icon(Icons.local_hospital_outlined),
               ),
             ),
             const SizedBox(height: 12),
@@ -159,7 +159,7 @@ class _EditMedicalDialogState extends ConsumerState<EditMedicalDialog> {
               controller: _notesController,
               decoration: const InputDecoration(
                 labelText: 'Special Emergency Treatment Notes',
-                prefixIcon: Icon(Icons.medical_information_outlined, color: Colors.tealAccent),
+                prefixIcon: Icon(Icons.medical_information_outlined),
               ),
               maxLines: 2,
             ),
