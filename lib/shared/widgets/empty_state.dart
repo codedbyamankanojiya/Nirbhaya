@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:nirbhaya/app/theme.dart';
+import 'package:nirbhaya/shared/extensions/context_extensions.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -22,25 +24,33 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 80,
-              color: Colors.white54,
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: context.surfaceElevated,
+                shape: BoxShape.circle,
+                border: Border.all(color: context.hairlineBorder),
+              ),
+              child: Icon(
+                icon,
+                size: 48,
+                color: AppColors.brandRose.withValues(alpha: 0.8),
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             Text(
               title,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: context.ink,
                     fontWeight: FontWeight.bold,
                   ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(
               description,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white70,
+                    color: context.mutedInk,
                   ),
               textAlign: TextAlign.center,
             ),
